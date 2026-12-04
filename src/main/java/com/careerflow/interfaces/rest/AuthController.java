@@ -1,5 +1,8 @@
 package com.careerflow.interfaces.rest;
 
+import com.careerflow.application.services.PasswordResetService;
+import com.careerflow.application.dto.ResetPasswordRequest;
+import com.careerflow.application.dto.ForgotPasswordRequest;
 import com.careerflow.application.dto.RefreshTokenRequest;
 import com.careerflow.application.dto.AuthRequest;
 import com.careerflow.application.dto.AuthResponse;
@@ -23,6 +26,21 @@ import org.springframework.web.bind.annotation.RestController;
 public class AuthController {
 
     private final AuthService authService;
+    private final PasswordResetService passwordResetService;
+
+    @PostMapping("/forgot-password")
+    @Operation(summary = "Send a password reset link (always 202, even for unknown e-mails)")
+    public ResponseEntity<Void> forgotPassword(@Valid @RequestBody ForgotPasswordRequest request) {
+        passwordResetService.requestReset(request.email());
+        return ResponseEntity.accepted().build();
+    }
+
+    @PostMapping("/reset-password")
+    @Operation(summary = "Set a new password with a reset token; all existing sessions are revoked")
+    public ResponseEntity<Void> resetPassword(@Valid @RequestBody ResetPasswordRequest request) {
+        passwordResetService.resetPassword(request.token(), request.newPassword());
+        return ResponseEntity.noContent().build();
+    }
 
     @PostMapping("/register")
     @Operation(summary = "Register a new user")

@@ -27,7 +27,8 @@ import java.util.concurrent.ConcurrentHashMap;
 @Component
 public class AuthRateLimitFilter extends OncePerRequestFilter {
 
-    private static final Set<String> LIMITED_PATHS = Set.of("/auth/login", "/auth/register", "/auth/refresh");
+    private static final Set<String> LIMITED_PATHS = Set.of("/auth/login", "/auth/register", "/auth/refresh",
+            "/auth/forgot-password", "/auth/reset-password");
     private static final int MAX_TRACKED_KEYS = 10_000;
 
     private final int maxRequests;

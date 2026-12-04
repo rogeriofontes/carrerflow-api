@@ -93,6 +93,12 @@ mvn test
 | POST | `/companies` | Criar perfil de empresa | COMPANY |
 | GET | `/job-postings/{id}/applications` | Candidatos da vaga com perfil, nota STAR, aderência de skills e currículos (`?status=`) | COMPANY dona |
 | GET | `/job-postings/{id}/matches` | Alunos aderentes às skills da vaga que ainda não se candidataram | COMPANY dona |
+| POST | `/auth/forgot-password` | Envia link de redefinição de senha por e-mail (sempre 202) | Público |
+| POST | `/auth/reset-password` | Define nova senha com o token; revoga todas as sessões | Público |
+| GET | `/notifications` | Minhas notificações (`?unread=true`) | Autenticado |
+| GET | `/notifications/unread-count` | Quantidade de não lidas | Autenticado |
+| PATCH | `/notifications/{id}/read` | Marcar como lida | Autenticado |
+| PATCH | `/notifications/read-all` | Marcar todas como lidas | Autenticado |
 | POST | `/institutions` | Criar perfil da instituição (gera código de convite) | INSTITUTION |
 | GET | `/institutions/me/students` | Alunos vinculados à instituição | INSTITUTION |
 | POST | `/institutions/me/invite-code` | Gerar novo código de convite | INSTITUTION |
@@ -178,3 +184,20 @@ Importe o arquivo `docs/CareerFlow.postman_collection.json` no Postman para test
 - **Retry** automático com 3 tentativas
 - **Fallback** com score padrão quando IA indisponível
 - **Timeout** configurável para chamadas externas
+
+## Notificações e e-mail
+
+Eventos geram notificações no app e e-mail: nova candidatura (empresa), mudança de status (candidato ou empresa,
+na desistência), entrevista agendada/atualizada (candidato) e avaliação STAR concluída (aluno).
+
+| Variável | Padrão | Descrição |
+|---|---|---|
+| `MAIL_ENABLED` | `false` (`true` no compose) | Liga o envio por SMTP; desligado só registra no log |
+| `MAIL_HOST` / `MAIL_PORT` | `localhost` / `1025` | Servidor SMTP |
+| `MAIL_USERNAME` / `MAIL_PASSWORD` | vazio | Credenciais SMTP |
+| `MAIL_SMTP_AUTH` / `MAIL_STARTTLS` | `false` | Autenticação e STARTTLS |
+| `MAIL_FROM` | `no-reply@careerflow.local` | Remetente |
+| `FRONTEND_URL` | `http://localhost:5173` | Base do link de redefinição de senha |
+| `PASSWORD_RESET_TTL_MINUTES` | `30` | Validade do token (uso único) |
+
+No `docker compose`, os e-mails caem no Mailpit: http://localhost:8025.
