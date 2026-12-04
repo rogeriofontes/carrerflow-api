@@ -1,5 +1,7 @@
 package com.careerflow.interfaces.rest;
 
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import com.careerflow.infrastructure.security.UserPrincipal;
 import com.careerflow.application.dto.DashboardResponse;
 import com.careerflow.application.services.AnalyticsService;
 import io.swagger.v3.oas.annotations.Operation;
@@ -22,7 +24,7 @@ public class AnalyticsController {
     @GetMapping("/dashboard")
     @PreAuthorize("hasRole('ADMIN') or hasRole('INSTITUTION')")
     @Operation(summary = "Get analytics dashboard")
-    public ResponseEntity<DashboardResponse> getDashboard() {
-        return ResponseEntity.ok(analyticsService.getDashboard());
+    public ResponseEntity<DashboardResponse> getDashboard(@AuthenticationPrincipal UserPrincipal principal) {
+        return ResponseEntity.ok(analyticsService.getDashboard(principal.user()));
     }
 }

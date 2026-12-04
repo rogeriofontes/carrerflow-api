@@ -33,4 +33,10 @@ public interface SubmissionRepository extends JpaRepository<Submission, UUID> {
 
     @Query("SELECT s.challenge.difficulty, COUNT(s) FROM Submission s GROUP BY s.challenge.difficulty")
     List<Object[]> countGroupedByDifficulty();
+
+    long countByStudentLinkedInstitutionId(UUID institutionId);
+
+    @Query("SELECT s.challenge.difficulty, COUNT(s) FROM Submission s"
+            + " WHERE s.student.linkedInstitution.id = :institutionId GROUP BY s.challenge.difficulty")
+    List<Object[]> countGroupedByDifficultyForInstitution(@Param("institutionId") UUID institutionId);
 }

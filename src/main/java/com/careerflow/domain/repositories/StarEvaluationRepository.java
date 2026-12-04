@@ -33,6 +33,11 @@ public interface StarEvaluationRepository extends JpaRepository<StarEvaluation, 
             + " WHERE se.evaluationStatus = com.careerflow.domain.entities.EvaluationStatus.COMPLETED")
     Optional<Double> findAverageCompletedScore();
 
+    @Query("SELECT AVG(se.finalScore) FROM StarEvaluation se"
+            + " WHERE se.evaluationStatus = com.careerflow.domain.entities.EvaluationStatus.COMPLETED"
+            + " AND se.submission.student.linkedInstitution.id = :institutionId")
+    Optional<Double> findAverageCompletedScoreForInstitution(@Param("institutionId") UUID institutionId);
+
     @Query("SELECT AVG(se.finalScore) FROM StarEvaluation se WHERE se.submission.student.id = :studentId"
             + " AND se.evaluationStatus = com.careerflow.domain.entities.EvaluationStatus.COMPLETED")
     Optional<Double> findAverageScoreByStudentId(@Param("studentId") UUID studentId);

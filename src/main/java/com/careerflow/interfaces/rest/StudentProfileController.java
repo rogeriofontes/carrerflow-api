@@ -1,5 +1,6 @@
 package com.careerflow.interfaces.rest;
 
+import com.careerflow.application.dto.JoinInstitutionRequest;
 import com.careerflow.application.dto.StudentProfileRequest;
 import com.careerflow.application.dto.StudentProfileResponse;
 import com.careerflow.application.services.StudentProfileService;
@@ -72,8 +73,24 @@ public class StudentProfileController {
     @GetMapping
     @PreAuthorize("hasRole('ADMIN') or hasRole('INSTITUTION') or hasRole('COMPANY')")
     @Operation(summary = "List all student profiles")
-    public ResponseEntity<Page<StudentProfileResponse>> findAll(Pageable pageable) {
-        return ResponseEntity.ok(studentProfileService.findAll(pageable));
+    public ResponseEntity<Page<StudentProfileResponse>> findAll(@AuthenticationPrincipal UserPrincipal principal,
+                                                                Pageable pageable) {
+        return ResponseEntity.ok(studentProfileService.findAll(principal.user(), pageable));
+    }
+
+    @PostMapping("/me/institution")
+    @PreAuthorize("hasRole('STUDENT')")
+    @Operation(summary = "Link the current student to an institution using its invite code")
+    public ResponseEntity<StudentProfileResponse> joinInstitution(@AuthenticationPrincipal UserPrincipal principal,
+                                                                  @Valid @RequestBody JoinInstitutionRequest request) {
+        return ResponseEntity.ok(studentProfileService.joinInstitution(principal.user().getId(), request.inviteCode()));
+    }
+
+    @DeleteMapping("/me/institution")
+    @PreAuthorize("hasRole('STUDENT')")
+    @Operation(summary = "Unlink the current student from its institution")
+    public ResponseEntity<StudentProfileResponse> leaveInstitution(@AuthenticationPrincipal UserPrincipal principal) {
+        return ResponseEntity.ok(studentProfileService.leaveInstitution(principal.user().getId()));
     }
 
     @GetMapping("/{id}")

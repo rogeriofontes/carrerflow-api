@@ -91,6 +91,11 @@ mvn test
 | POST | `/students` | Criar perfil de estudante | STUDENT |
 | DELETE | `/students/me` | Excluir o próprio perfil (e submissões) | STUDENT |
 | POST | `/companies` | Criar perfil de empresa | COMPANY |
+| POST | `/institutions` | Criar perfil da instituição (gera código de convite) | INSTITUTION |
+| GET | `/institutions/me/students` | Alunos vinculados à instituição | INSTITUTION |
+| POST | `/institutions/me/invite-code` | Gerar novo código de convite | INSTITUTION |
+| POST | `/students/me/institution` | Vincular-se a uma instituição com `{"inviteCode"}` | STUDENT |
+| DELETE | `/students/me/institution` | Desvincular-se da instituição | STUDENT |
 | GET | `/challenges` | Listar desafios | Público |
 | POST | `/challenges` | Criar desafio | COMPANY/ADMIN |
 | PUT | `/challenges/{id}` | Editar desafio | Empresa dona/ADMIN |

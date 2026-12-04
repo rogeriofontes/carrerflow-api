@@ -2,6 +2,7 @@ package com.careerflow.domain.entities;
 
 import com.careerflow.domain.entities.base.BaseEntity;
 import jakarta.persistence.*;
+import org.hibernate.annotations.DynamicUpdate;
 import lombok.*;
 
 import java.util.ArrayList;
@@ -10,6 +11,7 @@ import java.util.List;
 @EqualsAndHashCode(callSuper = true)
 @Entity
 @Table(name = "student_profiles")
+@DynamicUpdate
 @Data
 @NoArgsConstructor
 @AllArgsConstructor
@@ -25,6 +27,11 @@ public class StudentProfile extends BaseEntity {
 
     @Column(nullable = false)
     private String institution;
+
+    /** Institution the student joined with its invite code (the free-text {@code institution} is informative). */
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "institution_id")
+    private Institution linkedInstitution;
 
     @ElementCollection(fetch = FetchType.EAGER)
     @CollectionTable(name = "student_skills", joinColumns = @JoinColumn(name = "student_profile_id"))
