@@ -76,7 +76,8 @@ public class AuthRateLimitFilter extends OncePerRequestFilter {
     }
 
     private static String path(HttpServletRequest request) {
-        return request.getRequestURI().substring(request.getContextPath().length());
+        // Decoded and normalized by the container, so encoded variants map to the same key as MVC routing.
+        return request.getServletPath();
     }
 
     private record Window(long start, int count) {
