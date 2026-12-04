@@ -26,7 +26,10 @@ public class NotificationService {
     private final NotificationRepository notificationRepository;
     private final ApplicationEventPublisher eventPublisher;
 
-    public void notify(User recipient, NotificationType type, String title, String message) {
+    private static final int MAX_TITLE_LENGTH = 255;
+
+    public void notify(User recipient, NotificationType type, String rawTitle, String message) {
+        String title = rawTitle.length() > MAX_TITLE_LENGTH ? rawTitle.substring(0, MAX_TITLE_LENGTH - 3) + "..." : rawTitle;
         notificationRepository.save(Notification.builder()
                 .user(recipient)
                 .type(type)
