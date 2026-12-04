@@ -42,6 +42,7 @@ class AuthRateLimitFilterTest {
     private static int call(AuthRateLimitFilter filter, String method, String path, String ip) throws Exception {
         MockHttpServletRequest request = new MockHttpServletRequest(method, "/api/v1" + path);
         request.setContextPath("/api/v1");
+        request.setServletPath(path);
         request.setRemoteAddr(ip);
         MockHttpServletResponse response = new MockHttpServletResponse();
         filter.doFilter(request, response, new MockFilterChain());
