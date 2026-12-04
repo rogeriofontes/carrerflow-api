@@ -19,6 +19,7 @@ import java.security.SecureRandom;
 import java.time.LocalDateTime;
 import java.util.Base64;
 import java.util.HexFormat;
+import java.util.UUID;
 
 /**
  * Forgot/reset password. The request never reveals whether the e-mail exists; a successful reset
@@ -56,12 +57,14 @@ public class PasswordResetService {
         if (tokenRepository.markUsed(resetToken.getId(), LocalDateTime.now()) == 0) {
             throw new IllegalArgumentException("Invalid or expired reset token");
         }
-        userRepository.updatePasswordAndRevokeTokens(resetToken.getUser().getId(), passwordEncoder.encode(newPassword));
+        UUID userId = resetToken.getUser().getId();
+        tokenRepository.invalidateAll(userId, LocalDateTime.now());
+        userRepository.updatePasswordAndRevokeTokens(userId, passwordEncoder.encode(newPassword));
     }
 
     private void issueToken(User user) {
+        // Earlier links stay valid (an anonymous request must not revoke them); a successful reset consumes all.
         LocalDateTime now = LocalDateTime.now();
-        tokenRepository.invalidateAll(user.getId(), now);
         byte[] bytes = new byte[32];
         RANDOM.nextBytes(bytes);
         String token = Base64.getUrlEncoder().withoutPadding().encodeToString(bytes);
