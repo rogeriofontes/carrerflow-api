@@ -1,5 +1,7 @@
 package com.careerflow.interfaces;
 
+import com.careerflow.domain.repositories.StudentProfileRepository;
+import com.careerflow.domain.entities.StudentProfile;
 import com.careerflow.application.dto.StarEvaluationResponse;
 import com.careerflow.application.gateways.AiEvaluationGateway;
 import com.fasterxml.jackson.databind.JsonNode;
@@ -37,6 +39,9 @@ class SecurityFlowsIntegrationTest {
 
     @MockBean
     private AiEvaluationGateway aiEvaluationGateway;
+
+    @Autowired
+    private StudentProfileRepository studentProfileRepository;
 
     @BeforeEach
     void stubAi() {
@@ -146,6 +151,44 @@ class SecurityFlowsIntegrationTest {
         call(put("/interviews/" + interviewId), f.student, body).andExpect(status().isForbidden());
         call(get("/interviews/" + interviewId), f.student, null).andExpect(status().isOk());
         call(delete("/interviews/" + interviewId), f.student, null).andExpect(status().isForbidden());
+    }
+
+    @Test
+    void secondSubmissionToTheSameChallengeIsRejected() throws Exception {
+        Fixture f = fixture();
+        String body = """
+                {"challengeId":"%s","situation":"s","task":"t","action":"a","result":"r","githubUrl":"https://github.com/x"}
+                """.formatted(f.challengeId);
+        call(post("/submissions"), f.student, body).andExpect(status().isCreated());
+        call(post("/submissions"), f.student, body).andExpect(status().isBadRequest());
+    }
+
+    @Test
+    void studentProfilesAreHiddenFromOtherStudents() throws Exception {
+        Fixture f = fixture();
+        String other = token(register("STUDENT"));
+
+        call(get("/students"), other, null).andExpect(status().isForbidden());
+        call(get("/students/" + f.studentProfileId), other, null).andExpect(status().isForbidden());
+        call(get("/students/" + f.studentProfileId), f.student, null).andExpect(status().isOk());
+        call(get("/students/" + f.studentProfileId), f.company, null).andExpect(status().isOk());
+        call(get("/students"), f.company, null).andExpect(status().isOk());
+    }
+
+    @Test
+    void matchingAppliesMinimumCompletedChallenges() throws Exception {
+        Fixture f = fixture();
+        call(post("/matching/search"), f.company, "{\"skills\":[\"Java\"],\"minChallengesCompleted\":1000}")
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.totalElements").value(0));
+    }
+
+    @Test
+    void auditColumnsRecordTheAuthenticatedUser() throws Exception {
+        JsonNode auth = register("STUDENT");
+        String profileId = profile(token(auth));
+        StudentProfile saved = studentProfileRepository.findById(UUID.fromString(profileId)).orElseThrow();
+        org.junit.jupiter.api.Assertions.assertEquals(auth.get("user").get("email").asText(), saved.getCreateBy());
     }
 
     @Test

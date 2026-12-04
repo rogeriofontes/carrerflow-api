@@ -43,6 +43,12 @@ public class SubmissionService {
 
         Challenge challenge = challengeRepository.findById(request.challengeId())
                 .orElseThrow(() -> new ResourceNotFoundException("Challenge not found: " + request.challengeId()));
+        if (!challenge.isActive()) {
+            throw new IllegalArgumentException("Challenge is no longer active: " + challenge.getId());
+        }
+        if (submissionRepository.existsByStudentIdAndChallengeId(student.getId(), challenge.getId())) {
+            throw new IllegalArgumentException("Already submitted to this challenge; update the existing submission instead");
+        }
 
         Submission submission = Submission.builder()
                 .student(student)
@@ -89,7 +95,7 @@ public class SubmissionService {
         submissionRepository.flush();
         studentProfileService.updateScore(studentId,
                 evaluationRepository.findAverageScoreByStudentId(studentId).orElse(0.0),
-                (int) submissionRepository.countByStudentId(studentId));
+                (int) submissionRepository.countDistinctChallengesByStudentId(studentId));
     }
 
     private Submission findOwned(User actor, UUID id) {

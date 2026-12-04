@@ -31,7 +31,7 @@ public class UpdateStudentScoreUseCase {
         Double averageScore = evaluationRepository.findAverageScoreByStudentId(event.studentId())
                 .orElse(0.0);
 
-        long completedChallenges = submissionRepository.countByStudentId(event.studentId());
+        long completedChallenges = submissionRepository.countDistinctChallengesByStudentId(event.studentId());
 
         studentProfileService.updateScore(event.studentId(), averageScore, (int) completedChallenges);
 

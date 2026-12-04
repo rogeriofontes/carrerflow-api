@@ -24,6 +24,7 @@ public interface UserRepository extends JpaRepository<User, UUID> {
 
     /** Atomic so concurrent changes never reuse a token version or overwrite other columns. */
     @Modifying(clearAutomatically = true, flushAutomatically = true)
-    @Query("UPDATE User u SET u.password = :password, u.tokenVersion = u.tokenVersion + 1 WHERE u.id = :id")
+    @Query("UPDATE User u SET u.password = :password, u.tokenVersion = u.tokenVersion + 1,"
+            + " u.lastModifiedDate = CURRENT_TIMESTAMP, u.lastModifiedBy = u.email WHERE u.id = :id")
     int updatePasswordAndRevokeTokens(@Param("id") UUID id, @Param("password") String encodedPassword);
 }
