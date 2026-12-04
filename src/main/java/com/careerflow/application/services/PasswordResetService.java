@@ -54,10 +54,12 @@ public class PasswordResetService {
                 .filter(t -> t.getUsedAt() == null && t.getExpiresAt().isAfter(LocalDateTime.now()))
                 .filter(t -> t.getUser().isActive())
                 .orElseThrow(() -> new IllegalArgumentException("Invalid or expired reset token"));
+        UUID userId = resetToken.getUser().getId();
+        // Serialize resets of the same user so concurrent links cannot deadlock on each other's token rows.
+        userRepository.lockById(userId);
         if (tokenRepository.markUsed(resetToken.getId(), LocalDateTime.now()) == 0) {
             throw new IllegalArgumentException("Invalid or expired reset token");
         }
-        UUID userId = resetToken.getUser().getId();
         tokenRepository.invalidateAll(userId, LocalDateTime.now());
         userRepository.updatePasswordAndRevokeTokens(userId, passwordEncoder.encode(newPassword));
     }
