@@ -1,0 +1,99 @@
+package com.careerflow.application.services;
+
+import com.careerflow.application.dto.JobPostingRequest;
+import com.careerflow.application.dto.JobPostingResponse;
+import com.careerflow.application.exceptions.ResourceNotFoundException;
+import com.careerflow.domain.entities.Company;
+import com.careerflow.domain.entities.JobPosting;
+import com.careerflow.domain.entities.User;
+import com.careerflow.domain.repositories.CompanyRepository;
+import com.careerflow.domain.repositories.JobPostingRepository;
+import lombok.RequiredArgsConstructor;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import java.util.ArrayList;
+import java.util.List;
+import java.util.UUID;
+
+@Service
+@RequiredArgsConstructor
+@Transactional
+public class JobPostingService {
+
+    private final JobPostingRepository jobPostingRepository;
+    private final CompanyRepository companyRepository;
+
+    public JobPostingResponse create(User actor, JobPostingRequest request) {
+        JobPosting posting = new JobPosting();
+        posting.setCompany(findOwnedCompany(actor, request.companyId()));
+        apply(posting, request);
+        return JobPostingResponse.from(jobPostingRepository.save(posting));
+    }
+
+    public JobPostingResponse update(User actor, UUID id, JobPostingRequest request) {
+        JobPosting posting = findOwned(actor, id);
+        if (!posting.getCompany().getId().equals(request.companyId())) {
+            posting.setCompany(findOwnedCompany(actor, request.companyId()));
+        }
+        apply(posting, request);
+        return JobPostingResponse.from(posting);
+    }
+
+    public void deactivate(User actor, UUID id) {
+        findOwned(actor, id).setActive(false);
+    }
+
+    @Transactional(readOnly = true)
+    public JobPostingResponse findById(UUID id) {
+        return JobPostingResponse.from(findEntity(id));
+    }
+
+    @Transactional(readOnly = true)
+    public Page<JobPostingResponse> findAll(UUID companyId, List<String> skills, Pageable pageable) {
+        Page<JobPosting> page;
+        if (companyId != null) {
+            page = jobPostingRepository.findByCompanyIdAndActiveTrue(companyId, pageable);
+        } else if (skills != null && !skills.isEmpty()) {
+            page = jobPostingRepository.findBySkillsAndActive(skills, pageable);
+        } else {
+            page = jobPostingRepository.findByActiveTrue(pageable);
+        }
+        return page.map(JobPostingResponse::from);
+    }
+
+    JobPosting findEntity(UUID id) {
+        return jobPostingRepository.findById(id)
+                .orElseThrow(() -> new ResourceNotFoundException("Job posting not found: " + id));
+    }
+
+    private JobPosting findOwned(User actor, UUID id) {
+        JobPosting posting = findEntity(id);
+        AccessPolicy.requireAdminOr(actor, posting.getCompany().getUser().getId());
+        return posting;
+    }
+
+    private Company findOwnedCompany(User actor, UUID companyId) {
+        Company company = companyRepository.findById(companyId)
+                .orElseThrow(() -> new ResourceNotFoundException("Company not found: " + companyId));
+        AccessPolicy.requireAdminOr(actor, company.getUser().getId());
+        return company;
+    }
+
+    private void apply(JobPosting posting, JobPostingRequest request) {
+        if (request.salaryMin() != null && request.salaryMax() != null
+                && request.salaryMin().compareTo(request.salaryMax()) > 0) {
+            throw new IllegalArgumentException("salaryMin must be less than or equal to salaryMax");
+        }
+        posting.setTitle(request.title());
+        posting.setDescription(request.description());
+        posting.setLocation(request.location());
+        posting.setWorkMode(request.workMode());
+        posting.setEmploymentType(request.employmentType());
+        posting.setSalaryMin(request.salaryMin());
+        posting.setSalaryMax(request.salaryMax());
+        posting.setSkills(request.skills() != null ? new ArrayList<>(request.skills()) : new ArrayList<>());
+    }
+}

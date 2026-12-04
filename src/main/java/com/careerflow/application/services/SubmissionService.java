@@ -7,9 +7,11 @@ import com.careerflow.application.dto.StarEvaluationResponse;
 import com.careerflow.domain.entities.Challenge;
 import com.careerflow.domain.entities.StudentProfile;
 import com.careerflow.domain.entities.Submission;
+import com.careerflow.domain.entities.User;
 import com.careerflow.domain.events.SubmissionCreatedEvent;
 import com.careerflow.domain.repositories.ChallengeRepository;
 import com.careerflow.domain.repositories.StudentProfileRepository;
+import com.careerflow.domain.repositories.StarEvaluationRepository;
 import com.careerflow.domain.repositories.SubmissionRepository;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -30,6 +32,8 @@ public class SubmissionService {
     private final StudentProfileRepository studentProfileRepository;
     private final ChallengeRepository challengeRepository;
     private final ApplicationEventPublisher eventPublisher;
+    private final StarEvaluationRepository evaluationRepository;
+    private final StudentProfileService studentProfileService;
 
     @Transactional
     public SubmissionResponse create(UUID userId, SubmissionRequest request) {
@@ -56,6 +60,42 @@ public class SubmissionService {
                 submission.getId(), student.getId(), challenge.getId()));
 
         return toResponse(submission);
+    }
+
+    /** Updates the STAR answers and triggers a new evaluation. */
+    @Transactional
+    public SubmissionResponse update(User actor, UUID id, SubmissionRequest request) {
+        Submission submission = findOwned(actor, id);
+        if (!submission.getChallenge().getId().equals(request.challengeId())) {
+            throw new IllegalArgumentException("The challenge of a submission cannot be changed");
+        }
+        submission.setSituation(request.situation());
+        submission.setTask(request.task());
+        submission.setAction(request.action());
+        submission.setResult(request.result());
+        submission.setGithubUrl(request.githubUrl());
+
+        eventPublisher.publishEvent(new SubmissionCreatedEvent(
+                submission.getId(), submission.getStudent().getId(), submission.getChallenge().getId()));
+        return toResponse(submission);
+    }
+
+    @Transactional
+    public void delete(User actor, UUID id) {
+        Submission submission = findOwned(actor, id);
+        UUID studentId = submission.getStudent().getId();
+        submissionRepository.delete(submission);
+        submissionRepository.flush();
+        studentProfileService.updateScore(studentId,
+                evaluationRepository.findAverageScoreByStudentId(studentId).orElse(0.0),
+                (int) submissionRepository.countByStudentId(studentId));
+    }
+
+    private Submission findOwned(User actor, UUID id) {
+        Submission submission = submissionRepository.findById(id)
+                .orElseThrow(() -> new ResourceNotFoundException("Submission not found: " + id));
+        AccessPolicy.requireAdminOr(actor, submission.getStudent().getUser().getId());
+        return submission;
     }
 
     @Transactional(readOnly = true)

@@ -34,6 +34,10 @@ public class JobApplication extends BaseEntity {
     @JoinColumn(name = "company_id", nullable = false)
     private Company company;
 
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "job_posting_id")
+    private JobPosting jobPosting;
+
     @Column(nullable = false, length = 180)
     private String position;
 

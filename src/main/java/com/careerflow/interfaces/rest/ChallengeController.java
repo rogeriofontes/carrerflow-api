@@ -64,6 +64,15 @@ public class ChallengeController {
         return ResponseEntity.ok(challengeService.findBySkills(skills, pageable));
     }
 
+    @PutMapping("/{id}")
+    @PreAuthorize("hasRole('COMPANY') or hasRole('ADMIN')")
+    @Operation(summary = "Update a challenge")
+    public ResponseEntity<ChallengeResponse> update(@AuthenticationPrincipal UserPrincipal principal,
+                                                    @PathVariable UUID id,
+                                                    @Valid @RequestBody ChallengeRequest request) {
+        return ResponseEntity.ok(challengeService.update(principal.user(), id, request));
+    }
+
     @DeleteMapping("/{id}")
     @PreAuthorize("hasRole('COMPANY') or hasRole('ADMIN')")
     @Operation(summary = "Deactivate a challenge")

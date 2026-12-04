@@ -51,3 +51,15 @@ Authorization: Bearer {{admin_token}}
 ### -------------------------------------------------------
 GET {{base_url}}/students/{{student_profile_id}}
 Authorization: Bearer {{admin_token}}
+
+### -------------------------------------------------------
+### 6. Excluir o próprio perfil (apaga submissões e avaliações)
+### -------------------------------------------------------
+DELETE {{base_url}}/students/me
+Authorization: Bearer {{student_token}}
+
+### -------------------------------------------------------
+### 7. Excluir perfil por ID (Admin only)
+### -------------------------------------------------------
+DELETE {{base_url}}/students/{{student_profile_id}}
+Authorization: Bearer {{admin_token}}

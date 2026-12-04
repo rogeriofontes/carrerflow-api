@@ -53,6 +53,22 @@ public class StudentProfileController {
         return ResponseEntity.ok(studentProfileService.update(principal.user().getId(), request));
     }
 
+    @DeleteMapping("/me")
+    @PreAuthorize("hasRole('STUDENT') or hasRole('ADMIN')")
+    @Operation(summary = "Delete current student profile (and its submissions)")
+    public ResponseEntity<Void> deleteMyProfile(@AuthenticationPrincipal UserPrincipal principal) {
+        studentProfileService.deleteByUserId(principal.user().getId());
+        return ResponseEntity.noContent().build();
+    }
+
+    @DeleteMapping("/{id}")
+    @PreAuthorize("hasRole('ADMIN')")
+    @Operation(summary = "Delete a student profile (Admin only)")
+    public ResponseEntity<Void> deleteById(@PathVariable UUID id) {
+        studentProfileService.deleteById(id);
+        return ResponseEntity.noContent().build();
+    }
+
     @GetMapping
     @Operation(summary = "List all student profiles")
     public ResponseEntity<Page<StudentProfileResponse>> findAll(Pageable pageable) {

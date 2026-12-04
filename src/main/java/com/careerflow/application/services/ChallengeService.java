@@ -16,6 +16,7 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
 
@@ -72,6 +73,25 @@ public class ChallengeService {
     @Transactional(readOnly = true)
     public Page<ChallengeResponse> findByCompany(UUID companyId, Pageable pageable) {
         return challengeRepository.findByCompanyIdAndActiveTrue(companyId, pageable).map(this::toResponse);
+    }
+
+    @Transactional
+    public ChallengeResponse update(User actor, UUID id, ChallengeRequest request) {
+        Challenge challenge = challengeRepository.findById(id)
+                .orElseThrow(() -> new ResourceNotFoundException("Challenge not found: " + id));
+        AccessPolicy.requireAdminOr(actor,
+                challenge.getCompany() != null ? challenge.getCompany().getUser().getId() : null);
+        if (challenge.getCompany() == null || !challenge.getCompany().getId().equals(request.companyId())) {
+            Company company = companyRepository.findById(request.companyId())
+                    .orElseThrow(() -> new ResourceNotFoundException("Company not found: " + request.companyId()));
+            AccessPolicy.requireAdminOr(actor, company.getUser().getId());
+            challenge.setCompany(company);
+        }
+        challenge.setTitle(request.title());
+        challenge.setDescription(request.description());
+        challenge.setDifficulty(request.difficulty());
+        challenge.setSkills(new ArrayList<>(request.skills()));
+        return toResponse(challenge);
     }
 
     @Transactional

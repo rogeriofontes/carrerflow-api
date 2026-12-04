@@ -6,6 +6,7 @@ import com.careerflow.application.exceptions.ResourceNotFoundException;
 import com.careerflow.domain.entities.ApplicationStatus;
 import com.careerflow.domain.entities.Company;
 import com.careerflow.domain.entities.JobApplication;
+import com.careerflow.domain.entities.JobPosting;
 import com.careerflow.domain.entities.User;
 import com.careerflow.domain.repositories.CompanyRepository;
 import com.careerflow.domain.repositories.InterviewRepository;
@@ -15,6 +16,7 @@ import com.careerflow.domain.valueobjects.Role;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.util.StringUtils;
 
 import java.util.List;
 import java.util.UUID;
@@ -28,16 +30,26 @@ public class JobApplicationService {
     private final UserRepository userRepository;
     private final CompanyRepository companyRepository;
     private final InterviewRepository interviewRepository;
+    private final JobPostingService jobPostingService;
 
     public JobApplicationResponse create(User actor, JobApplicationRequest request) {
+        User applicant = findUser(AccessPolicy.resolveTargetUser(actor, request.userId()));
         JobApplication application = JobApplication.builder()
-                .user(findUser(AccessPolicy.resolveTargetUser(actor, request.userId())))
-                .company(findCompany(request.companyId()))
-                .position(request.position())
+                .user(applicant)
                 .applicationStatus(request.status())
                 .appliedAt(request.appliedAt())
                 .notes(request.notes())
                 .build();
+        applyTarget(application, request);
+        JobPosting posting = application.getJobPosting();
+        if (posting != null) {
+            if (!posting.isActive()) {
+                throw new IllegalArgumentException("Job posting is no longer active: " + posting.getId());
+            }
+            if (jobApplicationRepository.existsByUserIdAndJobPostingId(applicant.getId(), posting.getId())) {
+                throw new IllegalArgumentException("User already applied to this job posting");
+            }
+        }
 
         return JobApplicationResponse.from(jobApplicationRepository.save(application));
     }
@@ -48,8 +60,7 @@ public class JobApplicationService {
             AccessPolicy.requireAdminOr(actor);
             application.setUser(findUser(request.userId()));
         }
-        application.setCompany(findCompany(request.companyId()));
-        application.setPosition(request.position());
+        applyTarget(application, request);
         application.setApplicationStatus(request.status());
         application.setAppliedAt(request.appliedAt());
         application.setNotes(request.notes());
@@ -106,6 +117,23 @@ public class JobApplicationService {
     private JobApplication findEntity(UUID id) {
         return jobApplicationRepository.findById(id)
                 .orElseThrow(() -> new ResourceNotFoundException("Job application not found: " + id));
+    }
+
+    /** A job posting defines company and position; otherwise both must be given explicitly. */
+    private void applyTarget(JobApplication application, JobApplicationRequest request) {
+        if (request.jobPostingId() != null) {
+            JobPosting posting = jobPostingService.findEntity(request.jobPostingId());
+            application.setJobPosting(posting);
+            application.setCompany(posting.getCompany());
+            application.setPosition(StringUtils.hasText(request.position()) ? request.position() : posting.getTitle());
+            return;
+        }
+        if (request.companyId() == null || !StringUtils.hasText(request.position())) {
+            throw new IllegalArgumentException("Provide jobPostingId, or companyId and position");
+        }
+        application.setJobPosting(null);
+        application.setCompany(findCompany(request.companyId()));
+        application.setPosition(request.position());
     }
 
     private User findUser(UUID id) {

@@ -42,6 +42,23 @@ public class SubmissionController {
         return ResponseEntity.ok(submissionService.findById(id));
     }
 
+    @PutMapping("/{id}")
+    @PreAuthorize("hasRole('STUDENT') or hasRole('ADMIN')")
+    @Operation(summary = "Update a submission (re-runs the STAR evaluation)")
+    public ResponseEntity<SubmissionResponse> update(@AuthenticationPrincipal UserPrincipal principal,
+                                                     @PathVariable UUID id,
+                                                     @Valid @RequestBody SubmissionRequest request) {
+        return ResponseEntity.ok(submissionService.update(principal.user(), id, request));
+    }
+
+    @DeleteMapping("/{id}")
+    @PreAuthorize("hasRole('STUDENT') or hasRole('ADMIN')")
+    @Operation(summary = "Delete a submission")
+    public ResponseEntity<Void> delete(@AuthenticationPrincipal UserPrincipal principal, @PathVariable UUID id) {
+        submissionService.delete(principal.user(), id);
+        return ResponseEntity.noContent().build();
+    }
+
     @GetMapping
     @PreAuthorize("hasRole('ADMIN') or hasRole('INSTITUTION')")
     @Operation(summary = "List submissions")
