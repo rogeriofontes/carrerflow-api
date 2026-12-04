@@ -58,9 +58,11 @@ public class JobApplicationService {
         }
         UUID previousCompanyId = application.getCompany().getId();
         UUID previousPostingId = postingId(application);
+        String previousPosition = application.getPosition();
         applyTarget(application, request);
         boolean targetChanged = !previousCompanyId.equals(application.getCompany().getId())
-                || !Objects.equals(previousPostingId, postingId(application));
+                || !Objects.equals(previousPostingId, postingId(application))
+                || !previousPosition.equals(application.getPosition());
         if (targetChanged) {
             if (application.getApplicationStatus() != ApplicationStatus.APPLIED) {
                 throw new IllegalArgumentException("The target of an application can only change while it is APPLIED");
