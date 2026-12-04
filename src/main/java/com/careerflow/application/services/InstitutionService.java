@@ -104,7 +104,7 @@ public class InstitutionService {
     public void removeStudent(User actor, UUID id, UUID studentProfileId) {
         Institution institution = requireById(id);
         AccessPolicy.requireAdminOr(actor, institution.getUser().getId());
-        if (studentProfileRepository.unlinkFromInstitution(studentProfileId, institution.getId()) == 0) {
+        if (studentProfileRepository.unlinkFromInstitution(studentProfileId, institution.getId(), actor.getEmail()) == 0) {
             throw new ResourceNotFoundException("Student " + studentProfileId + " is not linked to institution " + id);
         }
     }

@@ -29,18 +29,20 @@ public interface StudentProfileRepository extends JpaRepository<StudentProfile, 
 
     // Targeted updates: enrollment and background scoring never overwrite each other's columns.
     @Modifying(clearAutomatically = true, flushAutomatically = true)
-    @Query("UPDATE StudentProfile sp SET sp.linkedInstitution = :institution WHERE sp.id = :id")
-    int setLinkedInstitution(@Param("id") UUID id, @Param("institution") Institution institution);
+    @Query("UPDATE StudentProfile sp SET sp.linkedInstitution = :institution, sp.lastModifiedDate = CURRENT_TIMESTAMP, sp.lastModifiedBy = :modifiedBy WHERE sp.id = :id")
+    int setLinkedInstitution(@Param("id") UUID id, @Param("institution") Institution institution,
+                             @Param("modifiedBy") String modifiedBy);
 
     /** Only unlinks if the student is still linked to that institution (it may have transferred meanwhile). */
     @Modifying(clearAutomatically = true, flushAutomatically = true)
-    @Query("UPDATE StudentProfile sp SET sp.linkedInstitution = NULL"
+    @Query("UPDATE StudentProfile sp SET sp.linkedInstitution = NULL, sp.lastModifiedDate = CURRENT_TIMESTAMP, sp.lastModifiedBy = :modifiedBy"
             + " WHERE sp.id = :id AND sp.linkedInstitution.id = :institutionId")
-    int unlinkFromInstitution(@Param("id") UUID id, @Param("institutionId") UUID institutionId);
+    int unlinkFromInstitution(@Param("id") UUID id, @Param("institutionId") UUID institutionId,
+                              @Param("modifiedBy") String modifiedBy);
 
     @Modifying(clearAutomatically = true, flushAutomatically = true)
     @Query("UPDATE StudentProfile sp SET sp.overallScore = :score, sp.challengesCompleted = :challengesCompleted"
-            + " WHERE sp.id = :id")
+            + ", sp.lastModifiedDate = CURRENT_TIMESTAMP, sp.lastModifiedBy = 'system' WHERE sp.id = :id")
     int updateScore(@Param("id") UUID id, @Param("score") Double score,
                     @Param("challengesCompleted") int challengesCompleted);
 

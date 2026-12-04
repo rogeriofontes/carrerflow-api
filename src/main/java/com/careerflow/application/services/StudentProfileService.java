@@ -90,7 +90,7 @@ public class StudentProfileService {
                 .orElseThrow(() -> new ResourceNotFoundException("Student profile not found for user: " + userId));
         Institution institution = institutionRepository.findByInviteCode(inviteCode.trim().toUpperCase())
                 .orElseThrow(() -> new ResourceNotFoundException("Invalid invite code"));
-        studentProfileRepository.setLinkedInstitution(profile.getId(), institution);
+        studentProfileRepository.setLinkedInstitution(profile.getId(), institution, profile.getUser().getEmail());
         return toResponse(reload(profile.getId()));
     }
 
@@ -98,7 +98,7 @@ public class StudentProfileService {
     public StudentProfileResponse leaveInstitution(UUID userId) {
         StudentProfile profile = studentProfileRepository.findByUserId(userId)
                 .orElseThrow(() -> new ResourceNotFoundException("Student profile not found for user: " + userId));
-        studentProfileRepository.setLinkedInstitution(profile.getId(), null);
+        studentProfileRepository.setLinkedInstitution(profile.getId(), null, profile.getUser().getEmail());
         return toResponse(reload(profile.getId()));
     }
 
