@@ -1,7 +1,5 @@
 package com.careerflow.domain.repositories;
 
-import jakarta.persistence.LockModeType;
-import org.springframework.data.jpa.repository.Lock;
 import com.careerflow.domain.entities.User;
 import com.careerflow.domain.valueobjects.Role;
 import org.springframework.data.jpa.repository.JpaRepository;
@@ -30,8 +28,8 @@ public interface UserRepository extends JpaRepository<User, UUID> {
             + " u.lastModifiedDate = CURRENT_TIMESTAMP, u.lastModifiedBy = u.email WHERE u.id = :id")
     int updatePasswordAndRevokeTokens(@Param("id") UUID id, @Param("password") String encodedPassword);
 
-    /** Row lock used to serialize per-user operations (e.g. concurrent password resets). */
-    @Lock(LockModeType.PESSIMISTIC_WRITE)
-    @Query("SELECT u FROM User u WHERE u.id = :id")
-    Optional<User> lockById(@Param("id") UUID id);
+    /** No-op update that takes the user's row lock, serializing per-user operations (e.g. password resets). */
+    @Modifying
+    @Query("UPDATE User u SET u.tokenVersion = u.tokenVersion WHERE u.id = :id")
+    int lockById(@Param("id") UUID id);
 }
