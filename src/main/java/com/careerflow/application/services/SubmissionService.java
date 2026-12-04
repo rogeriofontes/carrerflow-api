@@ -35,6 +35,7 @@ public class SubmissionService {
     private final ApplicationEventPublisher eventPublisher;
     private final StarEvaluationRepository evaluationRepository;
     private final StudentProfileService studentProfileService;
+    private final StarEvaluationService starEvaluationService;
 
     @Transactional
     public SubmissionResponse create(UUID userId, SubmissionRequest request) {
@@ -63,6 +64,7 @@ public class SubmissionService {
         submission = submissionRepository.save(submission);
         log.info("Submission created: {} for challenge: {}", submission.getId(), challenge.getTitle());
 
+        starEvaluationService.markPending(submission);
         eventPublisher.publishEvent(new SubmissionCreatedEvent(
                 submission.getId(), student.getId(), challenge.getId()));
 
@@ -82,6 +84,7 @@ public class SubmissionService {
         submission.setResult(request.result());
         submission.setGithubUrl(request.githubUrl());
 
+        starEvaluationService.markPending(submission);
         eventPublisher.publishEvent(new SubmissionCreatedEvent(
                 submission.getId(), submission.getStudent().getId(), submission.getChallenge().getId()));
         return toResponse(submission);
@@ -151,17 +154,7 @@ public class SubmissionService {
         StarEvaluationResponse evalResponse = null;
         if (submission.getEvaluation() != null) {
             var eval = submission.getEvaluation();
-            evalResponse = new StarEvaluationResponse(
-                    eval.getId(),
-                    submission.getId(),
-                    eval.getSituationScore(),
-                    eval.getTaskScore(),
-                    eval.getActionScore(),
-                    eval.getResultScore(),
-                    eval.getFinalScore(),
-                    eval.getFeedback(),
-                    eval.getEvaluatedAt()
-            );
+            evalResponse = StarEvaluationResponse.from(eval);
         }
 
         return new SubmissionResponse(

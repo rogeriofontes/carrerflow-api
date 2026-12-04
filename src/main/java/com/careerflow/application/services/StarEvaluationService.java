@@ -1,5 +1,6 @@
 package com.careerflow.application.services;
 
+import com.careerflow.domain.entities.EvaluationStatus;
 import com.careerflow.domain.entities.User;
 import com.careerflow.application.exceptions.ResourceNotFoundException;
 import com.careerflow.application.dto.StarEvaluationResponse;
@@ -45,14 +46,34 @@ public class StarEvaluationService {
         }
     }
 
+    /** Calls the AI; on failure the evaluation is kept as FAILED (no score) for {@link EvaluationRetryJob}. */
     @Transactional
     public StarEvaluationResponse evaluate(UUID submissionId) {
         Submission submission = submissionRepository.findById(submissionId)
                 .orElseThrow(() -> new ResourceNotFoundException("Submission not found: " + submissionId));
 
-        Challenge challenge = submission.getChallenge();
+        StarEvaluation evaluation = evaluationRepository.findBySubmissionId(submissionId)
+                .orElseGet(() -> StarEvaluation.builder().submission(submission).build());
+        evaluation.setAttempts(evaluation.getAttempts() + 1);
 
-        StarEvaluationResponse aiResult = aiEvaluationGateway.evaluate(submission, challenge);
+        StarEvaluationResponse aiResult;
+        try {
+            aiResult = aiEvaluationGateway.evaluate(submission, submission.getChallenge());
+        } catch (RuntimeException e) {
+            log.warn("Evaluation failed for submission {} (attempt {}): {}",
+                    submissionId, evaluation.getAttempts(), e.getMessage());
+            evaluation.setEvaluationStatus(EvaluationStatus.FAILED);
+            evaluation.setSituationScore(null);
+            evaluation.setTaskScore(null);
+            evaluation.setActionScore(null);
+            evaluation.setResultScore(null);
+            evaluation.setFinalScore(null);
+            evaluation.setFeedback(null);
+            evaluation = evaluationRepository.save(evaluation);
+            eventPublisher.publishEvent(new EvaluationCompletedEvent(
+                    evaluation.getId(), submissionId, submission.getStudent().getId(), null));
+            return StarEvaluationResponse.from(evaluation);
+        }
 
         Double finalScore = StarEvaluation.calculateFinalScore(
                 aiResult.situationScore(),
@@ -60,9 +81,7 @@ public class StarEvaluationService {
                 aiResult.actionScore(),
                 aiResult.resultScore()
         );
-
-        StarEvaluation evaluation = evaluationRepository.findBySubmissionId(submissionId)
-                .orElseGet(() -> StarEvaluation.builder().submission(submission).build());
+        evaluation.setEvaluationStatus(EvaluationStatus.COMPLETED);
         evaluation.setSituationScore(aiResult.situationScore());
         evaluation.setTaskScore(aiResult.taskScore());
         evaluation.setActionScore(aiResult.actionScore());
@@ -76,17 +95,17 @@ public class StarEvaluationService {
         eventPublisher.publishEvent(new EvaluationCompletedEvent(
                 evaluation.getId(), submissionId, submission.getStudent().getId(), finalScore));
 
-        return new StarEvaluationResponse(
-                evaluation.getId(),
-                submissionId,
-                evaluation.getSituationScore(),
-                evaluation.getTaskScore(),
-                evaluation.getActionScore(),
-                evaluation.getResultScore(),
-                evaluation.getFinalScore(),
-                evaluation.getFeedback(),
-                evaluation.getEvaluatedAt()
-        );
+        return StarEvaluationResponse.from(evaluation);
+    }
+
+    /** Marks the evaluation as PENDING (new or edited submission) until the async evaluation runs. */
+    @Transactional
+    public void markPending(Submission submission) {
+        StarEvaluation evaluation = evaluationRepository.findBySubmissionId(submission.getId())
+                .orElseGet(() -> StarEvaluation.builder().submission(submission).build());
+        evaluation.setEvaluationStatus(EvaluationStatus.PENDING);
+        evaluation.setAttempts(0);
+        evaluationRepository.save(evaluation);
     }
 
     @Transactional(readOnly = true)
@@ -97,16 +116,6 @@ public class StarEvaluationService {
         StarEvaluation evaluation = evaluationRepository.findBySubmissionId(submissionId)
                 .orElseThrow(() -> new ResourceNotFoundException("Evaluation not found for submission: " + submissionId));
 
-        return new StarEvaluationResponse(
-                evaluation.getId(),
-                submissionId,
-                evaluation.getSituationScore(),
-                evaluation.getTaskScore(),
-                evaluation.getActionScore(),
-                evaluation.getResultScore(),
-                evaluation.getFinalScore(),
-                evaluation.getFeedback(),
-                evaluation.getEvaluatedAt()
-        );
+        return StarEvaluationResponse.from(evaluation);
     }
 }

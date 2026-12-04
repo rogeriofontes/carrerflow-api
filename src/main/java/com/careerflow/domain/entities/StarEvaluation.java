@@ -20,23 +20,32 @@ public class StarEvaluation extends BaseEntity {
     @JoinColumn(name = "submission_id", nullable = false, unique = true)
     private Submission submission;
 
-    @Column(name = "situation_score", nullable = false)
+    @Column(name = "situation_score")
     private Double situationScore;
 
-    @Column(name = "task_score", nullable = false)
+    @Column(name = "task_score")
     private Double taskScore;
 
-    @Column(name = "action_score", nullable = false)
+    @Column(name = "action_score")
     private Double actionScore;
 
-    @Column(name = "result_score", nullable = false)
+    @Column(name = "result_score")
     private Double resultScore;
 
-    @Column(name = "final_score", nullable = false)
+    @Column(name = "final_score")
     private Double finalScore;
 
-    @Column(nullable = false, columnDefinition = "TEXT")
+    @Column(columnDefinition = "TEXT")
     private String feedback;
+
+    @Enumerated(EnumType.STRING)
+    @Column(name = "evaluation_status", nullable = false, length = 20)
+    @Builder.Default
+    private EvaluationStatus evaluationStatus = EvaluationStatus.PENDING;
+
+    @Column(nullable = false)
+    @Builder.Default
+    private int attempts = 0;
 
     @Column(name = "evaluated_at")
     @CreationTimestamp

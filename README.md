@@ -139,6 +139,7 @@ score = (situation × 0.2) + (task × 0.2) + (action × 0.3) + (result × 0.3)
 | `CORS_ALLOWED_ORIGINS` | localhost:3000, localhost:5173 (vazio em `prod`) | Origens do frontend, separadas por vírgula |
 | `SWAGGER_ENABLED` | false (só em `prod`) | Reativa o Swagger em `prod` |
 | `AUTH_RATE_LIMIT` | 20 | Requisições por minuto, por IP, em `/auth/login`, `/auth/register` e `/auth/refresh` (acima → 429) |
+| `EVALUATION_MAX_ATTEMPTS` | 5 | Tentativas de avaliação por IA antes de desistir (`FAILED`) |
 | `ADMIN_EMAIL` | - | E-mail do admin root criado na subida |
 | `ADMIN_PASSWORD` | - | Senha do admin root |
 | `ADMIN_NAME` | Administrador | Nome do admin root |
