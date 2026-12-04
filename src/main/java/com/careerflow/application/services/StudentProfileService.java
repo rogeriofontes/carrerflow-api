@@ -1,5 +1,6 @@
 package com.careerflow.application.services;
 
+import com.careerflow.domain.valueobjects.Role;
 import com.careerflow.application.exceptions.ResourceNotFoundException;
 import com.careerflow.application.dto.StudentProfileRequest;
 import com.careerflow.application.dto.StudentProfileResponse;
@@ -54,10 +55,14 @@ public class StudentProfileService {
         return toResponse(profile);
     }
 
+    /** Other students cannot read a profile; companies, institutions and admins can. */
     @Transactional(readOnly = true)
-    public StudentProfileResponse findById(UUID id) {
+    public StudentProfileResponse findById(User actor, UUID id) {
         StudentProfile profile = studentProfileRepository.findById(id)
                 .orElseThrow(() -> new ResourceNotFoundException("Student profile not found: " + id));
+        if (actor.getRole() == Role.STUDENT) {
+            AccessPolicy.requireAdminOr(actor, profile.getUser().getId());
+        }
         return toResponse(profile);
     }
 

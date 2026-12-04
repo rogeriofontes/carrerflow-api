@@ -20,15 +20,16 @@ public class MatchingService {
     @Transactional(readOnly = true)
     public Page<StudentProfileResponse> findMatchingStudents(MatchingRequest request, Pageable pageable) {
         Double minScore = request.minScore() != null ? request.minScore() : 0.0;
+        int minChallenges = request.minChallengesCompleted() != null ? request.minChallengesCompleted() : 0;
 
         if (request.skills() != null && !request.skills().isEmpty()) {
             log.info("Matching students by skills: {} with min score: {}", request.skills(), minScore);
-            return studentProfileRepository.findBySkillsAndMinScore(request.skills(), minScore, pageable)
+            return studentProfileRepository.findBySkillsAndMinScore(request.skills(), minScore, minChallenges, pageable)
                     .map(this::toResponse);
         }
 
         log.info("Matching students with min score: {}", minScore);
-        return studentProfileRepository.findByMinScore(minScore, pageable)
+        return studentProfileRepository.findByMinScore(minScore, minChallenges, pageable)
                 .map(this::toResponse);
     }
 

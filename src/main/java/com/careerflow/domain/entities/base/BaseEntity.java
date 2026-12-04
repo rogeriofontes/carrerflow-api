@@ -1,5 +1,6 @@
 package com.careerflow.domain.entities.base;
 
+import org.springframework.data.jpa.domain.support.AuditingEntityListener;
 import com.fasterxml.jackson.annotation.JsonIgnore;
 import jakarta.persistence.*;
 import jakarta.validation.constraints.NotNull;
@@ -16,8 +17,9 @@ import java.util.UUID;
 @Getter
 @Setter
 @MappedSuperclass
+@EntityListeners(AuditingEntityListener.class)
 public abstract class BaseEntity {
-    public static final String CURRENT_USER = "root@localhost";
+    public static final String CURRENT_USER = "system";
 
     @Id
     @GeneratedValue(strategy = GenerationType.UUID)

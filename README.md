@@ -50,13 +50,13 @@ src/main/java/com/careerflow
 
 - Docker e Docker Compose
 - Java 21 (para desenvolvimento local)
-- Maven 3.9+
+- Maven 3.9+ (ou o wrapper `./mvnw`, que baixa o Maven 3.9.9)
 
 ### Executar com Docker Compose
 
 ```bash
-# Subir todos os serviços
-docker compose up -d
+# Subir Postgres + API (admin root padrão de dev: admin@careerflow.com / admin123!)
+docker compose up -d --build
 
 # A API estará disponível em: http://localhost:8787/api/v1
 # Swagger UI: http://localhost:8787/api/v1/swagger-ui.html
@@ -69,7 +69,7 @@ docker compose up -d
 docker compose up -d postgres
 
 # 2. Compilar e executar
-mvn clean spring-boot:run
+./mvnw clean spring-boot:run
 ```
 
 ### Executar testes
@@ -138,6 +138,7 @@ score = (situation × 0.2) + (task × 0.2) + (action × 0.3) + (result × 0.3)
 | `SPRING_PROFILES_ACTIVE` | - | `prod` exige `DB_*` e `JWT_SECRET` (sem defaults), desliga Swagger e expõe só `health`/`info` |
 | `CORS_ALLOWED_ORIGINS` | localhost:3000, localhost:5173 (vazio em `prod`) | Origens do frontend, separadas por vírgula |
 | `SWAGGER_ENABLED` | false (só em `prod`) | Reativa o Swagger em `prod` |
+| `AUTH_RATE_LIMIT` | 20 | Requisições por minuto, por IP, em `/auth/login`, `/auth/register` e `/auth/refresh` (acima → 429) |
 | `ADMIN_EMAIL` | - | E-mail do admin root criado na subida |
 | `ADMIN_PASSWORD` | - | Senha do admin root |
 | `ADMIN_NAME` | Administrador | Nome do admin root |

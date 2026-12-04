@@ -17,14 +17,19 @@ public interface StudentProfileRepository extends JpaRepository<StudentProfile, 
 
     Optional<StudentProfile> findByUserId(UUID userId);
 
-    @Query("SELECT sp FROM StudentProfile sp WHERE sp.overallScore >= :minScore ORDER BY sp.overallScore DESC")
-    Page<StudentProfile> findByMinScore(@Param("minScore") Double minScore, Pageable pageable);
+    @Query("SELECT sp FROM StudentProfile sp WHERE sp.overallScore >= :minScore"
+            + " AND sp.challengesCompleted >= :minChallenges ORDER BY sp.overallScore DESC")
+    Page<StudentProfile> findByMinScore(@Param("minScore") Double minScore,
+                                        @Param("minChallenges") int minChallenges,
+                                        Pageable pageable);
 
     @Query("SELECT sp FROM StudentProfile sp JOIN sp.skills s WHERE s IN :skills")
     Page<StudentProfile> findBySkillsIn(@Param("skills") List<String> skills, Pageable pageable);
 
-    @Query("SELECT sp FROM StudentProfile sp JOIN sp.skills s WHERE s IN :skills AND sp.overallScore >= :minScore ORDER BY sp.overallScore DESC")
+    @Query("SELECT sp FROM StudentProfile sp JOIN sp.skills s WHERE s IN :skills AND sp.overallScore >= :minScore"
+            + " AND sp.challengesCompleted >= :minChallenges ORDER BY sp.overallScore DESC")
     Page<StudentProfile> findBySkillsAndMinScore(@Param("skills") List<String> skills,
                                                   @Param("minScore") Double minScore,
+                                                  @Param("minChallenges") int minChallenges,
                                                   Pageable pageable);
 }

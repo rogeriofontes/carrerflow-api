@@ -70,6 +70,7 @@ public class StudentProfileController {
     }
 
     @GetMapping
+    @PreAuthorize("hasRole('ADMIN') or hasRole('INSTITUTION') or hasRole('COMPANY')")
     @Operation(summary = "List all student profiles")
     public ResponseEntity<Page<StudentProfileResponse>> findAll(Pageable pageable) {
         return ResponseEntity.ok(studentProfileService.findAll(pageable));
@@ -77,7 +78,8 @@ public class StudentProfileController {
 
     @GetMapping("/{id}")
     @Operation(summary = "Get student profile by ID")
-    public ResponseEntity<StudentProfileResponse> findById(@PathVariable UUID id) {
-        return ResponseEntity.ok(studentProfileService.findById(id));
+    public ResponseEntity<StudentProfileResponse> findById(@AuthenticationPrincipal UserPrincipal principal,
+                                                           @PathVariable UUID id) {
+        return ResponseEntity.ok(studentProfileService.findById(principal.user(), id));
     }
 }
