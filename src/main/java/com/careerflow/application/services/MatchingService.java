@@ -34,15 +34,6 @@ public class MatchingService {
     }
 
     private StudentProfileResponse toResponse(com.careerflow.domain.entities.StudentProfile profile) {
-        return new StudentProfileResponse(
-                profile.getId(),
-                profile.getUser().getId(),
-                profile.getUser().getName(),
-                profile.getCourse(),
-                profile.getInstitution(),
-                profile.getSkills(),
-                profile.getOverallScore(),
-                profile.getChallengesCompleted()
-        );
+        return StudentProfileResponse.from(profile);
     }
 }

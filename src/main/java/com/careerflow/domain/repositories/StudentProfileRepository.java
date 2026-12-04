@@ -1,5 +1,6 @@
 package com.careerflow.domain.repositories;
 
+import org.springframework.data.jpa.repository.Modifying;
 import com.careerflow.domain.entities.StudentProfile;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
@@ -16,6 +17,14 @@ import java.util.UUID;
 public interface StudentProfileRepository extends JpaRepository<StudentProfile, UUID> {
 
     Optional<StudentProfile> findByUserId(UUID userId);
+
+    Page<StudentProfile> findByLinkedInstitutionId(UUID institutionId, Pageable pageable);
+
+    long countByLinkedInstitutionId(UUID institutionId);
+
+    @Modifying
+    @Query("UPDATE StudentProfile sp SET sp.linkedInstitution = NULL WHERE sp.linkedInstitution.id = :institutionId")
+    int unlinkInstitution(@Param("institutionId") UUID institutionId);
 
     @Query("SELECT sp FROM StudentProfile sp WHERE sp.overallScore >= :minScore"
             + " AND sp.challengesCompleted >= :minChallenges ORDER BY sp.overallScore DESC")

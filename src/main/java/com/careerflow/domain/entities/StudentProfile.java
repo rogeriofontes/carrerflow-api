@@ -26,6 +26,11 @@ public class StudentProfile extends BaseEntity {
     @Column(nullable = false)
     private String institution;
 
+    /** Institution the student joined with its invite code (the free-text {@code institution} is informative). */
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "institution_id")
+    private Institution linkedInstitution;
+
     @ElementCollection(fetch = FetchType.EAGER)
     @CollectionTable(name = "student_skills", joinColumns = @JoinColumn(name = "student_profile_id"))
     @Column(name = "skill")

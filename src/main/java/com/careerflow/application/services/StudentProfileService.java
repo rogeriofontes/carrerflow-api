@@ -1,5 +1,7 @@
 package com.careerflow.application.services;
 
+import com.careerflow.domain.repositories.InstitutionRepository;
+import com.careerflow.domain.entities.Institution;
 import com.careerflow.domain.valueobjects.Role;
 import com.careerflow.application.exceptions.ResourceNotFoundException;
 import com.careerflow.application.dto.StudentProfileRequest;
@@ -26,6 +28,7 @@ public class StudentProfileService {
     private final StudentProfileRepository studentProfileRepository;
     private final UserRepository userRepository;
     private final SubmissionRepository submissionRepository;
+    private final InstitutionRepository institutionRepository;
 
     @Transactional
     public StudentProfileResponse create(UUID userId, StudentProfileRequest request) {
@@ -55,7 +58,7 @@ public class StudentProfileService {
         return toResponse(profile);
     }
 
-    /** Other students cannot read a profile; companies, institutions and admins can. */
+    /** Other students cannot read a profile; institutions only their linked students; companies and admins any. */
     @Transactional(readOnly = true)
     public StudentProfileResponse findById(User actor, UUID id) {
         StudentProfile profile = studentProfileRepository.findById(id)
@@ -63,12 +66,45 @@ public class StudentProfileService {
         if (actor.getRole() == Role.STUDENT) {
             AccessPolicy.requireAdminOr(actor, profile.getUser().getId());
         }
+        if (actor.getRole() == Role.INSTITUTION && !isLinkedTo(profile, actor)) {
+            throw new SecurityException("Access denied");
+        }
         return toResponse(profile);
     }
 
     @Transactional(readOnly = true)
-    public Page<StudentProfileResponse> findAll(Pageable pageable) {
+    public Page<StudentProfileResponse> findAll(User actor, Pageable pageable) {
+        if (actor.getRole() == Role.INSTITUTION) {
+            UUID institutionId = institutionRepository.findByUserId(actor.getId()).map(Institution::getId).orElse(null);
+            if (institutionId == null) {
+                return Page.empty(pageable);
+            }
+            return studentProfileRepository.findByLinkedInstitutionId(institutionId, pageable).map(this::toResponse);
+        }
         return studentProfileRepository.findAll(pageable).map(this::toResponse);
+    }
+
+    @Transactional
+    public StudentProfileResponse joinInstitution(UUID userId, String inviteCode) {
+        StudentProfile profile = studentProfileRepository.findByUserId(userId)
+                .orElseThrow(() -> new ResourceNotFoundException("Student profile not found for user: " + userId));
+        Institution institution = institutionRepository.findByInviteCode(inviteCode.trim().toUpperCase())
+                .orElseThrow(() -> new ResourceNotFoundException("Invalid invite code"));
+        profile.setLinkedInstitution(institution);
+        return toResponse(studentProfileRepository.save(profile));
+    }
+
+    @Transactional
+    public StudentProfileResponse leaveInstitution(UUID userId) {
+        StudentProfile profile = studentProfileRepository.findByUserId(userId)
+                .orElseThrow(() -> new ResourceNotFoundException("Student profile not found for user: " + userId));
+        profile.setLinkedInstitution(null);
+        return toResponse(studentProfileRepository.save(profile));
+    }
+
+    private static boolean isLinkedTo(StudentProfile profile, User institutionUser) {
+        Institution linked = profile.getLinkedInstitution();
+        return linked != null && linked.getUser().getId().equals(institutionUser.getId());
     }
 
     @Transactional
@@ -115,15 +151,6 @@ public class StudentProfileService {
     }
 
     private StudentProfileResponse toResponse(StudentProfile profile) {
-        return new StudentProfileResponse(
-                profile.getId(),
-                profile.getUser().getId(),
-                profile.getUser().getName(),
-                profile.getCourse(),
-                profile.getInstitution(),
-                profile.getSkills(),
-                profile.getOverallScore(),
-                profile.getChallengesCompleted()
-        );
+        return StudentProfileResponse.from(profile);
     }
 }
