@@ -91,6 +91,8 @@ mvn test
 | POST | `/students` | Criar perfil de estudante | STUDENT |
 | DELETE | `/students/me` | Excluir o próprio perfil (e submissões) | STUDENT |
 | POST | `/companies` | Criar perfil de empresa | COMPANY |
+| GET | `/job-postings/{id}/applications` | Candidatos da vaga com perfil, nota STAR, aderência de skills e currículos (`?status=`) | COMPANY dona |
+| GET | `/job-postings/{id}/matches` | Alunos aderentes às skills da vaga que ainda não se candidataram | COMPANY dona |
 | POST | `/institutions` | Criar perfil da instituição (gera código de convite) | INSTITUTION |
 | GET | `/institutions/me/students` | Alunos vinculados à instituição | INSTITUTION |
 | POST | `/institutions/me/invite-code` | Gerar novo código de convite | INSTITUTION |

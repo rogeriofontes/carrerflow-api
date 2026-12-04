@@ -1,5 +1,6 @@
 package com.careerflow.domain.repositories;
 
+import java.util.Collection;
 import org.springframework.data.jpa.repository.Modifying;
 import com.careerflow.domain.entities.Institution;
 import com.careerflow.domain.entities.StudentProfile;
@@ -18,6 +19,14 @@ import java.util.UUID;
 public interface StudentProfileRepository extends JpaRepository<StudentProfile, UUID> {
 
     Optional<StudentProfile> findByUserId(UUID userId);
+
+    List<StudentProfile> findByUserIdIn(Collection<UUID> userIds);
+
+    @Query("SELECT DISTINCT sp FROM StudentProfile sp JOIN sp.skills s WHERE LOWER(TRIM(s)) IN :skills"
+            + " AND sp.overallScore >= :minScore AND sp.challengesCompleted >= :minChallenges")
+    List<StudentProfile> findCandidatesForSkills(@Param("skills") Collection<String> lowerCaseSkills,
+                                                 @Param("minScore") Double minScore,
+                                                 @Param("minChallenges") int minChallenges);
 
     Page<StudentProfile> findByLinkedInstitutionId(UUID institutionId, Pageable pageable);
 

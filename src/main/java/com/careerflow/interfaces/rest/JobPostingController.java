@@ -1,5 +1,9 @@
 package com.careerflow.interfaces.rest;
 
+import com.careerflow.domain.entities.ApplicationStatus;
+import com.careerflow.application.services.JobPostingPipelineService;
+import com.careerflow.application.dto.PostingMatchResponse;
+import com.careerflow.application.dto.PostingCandidateResponse;
 import com.careerflow.application.dto.JobPostingRequest;
 import com.careerflow.application.dto.JobPostingResponse;
 import com.careerflow.application.services.JobPostingService;
@@ -26,6 +30,31 @@ import java.util.UUID;
 public class JobPostingController {
 
     private final JobPostingService jobPostingService;
+    private final JobPostingPipelineService pipelineService;
+
+    @GetMapping("/{id}/applications")
+    @PreAuthorize("hasRole('COMPANY') or hasRole('ADMIN')")
+    @Operation(summary = "Candidates of a posting with profile, STAR score, skill match and resumes")
+    public ResponseEntity<Page<PostingCandidateResponse>> findCandidates(
+            @AuthenticationPrincipal UserPrincipal principal,
+            @PathVariable UUID id,
+            @RequestParam(required = false) ApplicationStatus status,
+            Pageable pageable) {
+        return ResponseEntity.ok(pipelineService.findCandidates(principal.user(), id, status, pageable));
+    }
+
+    @GetMapping("/{id}/matches")
+    @PreAuthorize("hasRole('COMPANY') or hasRole('ADMIN')")
+    @Operation(summary = "Students matching the posting skills who have not applied yet")
+    public ResponseEntity<Page<PostingMatchResponse>> findMatches(
+            @AuthenticationPrincipal UserPrincipal principal,
+            @PathVariable UUID id,
+            @RequestParam(required = false) Double minScore,
+            @RequestParam(required = false) Integer minChallengesCompleted,
+            Pageable pageable) {
+        return ResponseEntity.ok(pipelineService.findMatches(principal.user(), id, minScore,
+                minChallengesCompleted, pageable));
+    }
 
     @PostMapping
     @PreAuthorize("hasRole('COMPANY') or hasRole('ADMIN')")

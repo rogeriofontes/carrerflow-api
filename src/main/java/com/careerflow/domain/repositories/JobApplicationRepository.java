@@ -1,5 +1,7 @@
 package com.careerflow.domain.repositories;
 
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Page;
 import org.springframework.data.repository.query.Param;
 import org.springframework.data.jpa.repository.Query;
 import com.careerflow.domain.entities.ApplicationStatus;
@@ -41,4 +43,12 @@ public interface JobApplicationRepository extends JpaRepository<JobApplication, 
             + " AND ja.user.id IN (SELECT sp.user.id FROM StudentProfile sp WHERE sp.linkedInstitution.id = :institutionId)")
     long countStudentsWithStatusForInstitution(@Param("status") ApplicationStatus status,
                                                @Param("institutionId") UUID institutionId);
+
+    Page<JobApplication> findByJobPostingId(UUID jobPostingId, Pageable pageable);
+
+    Page<JobApplication> findByJobPostingIdAndApplicationStatus(UUID jobPostingId, ApplicationStatus status,
+                                                                Pageable pageable);
+
+    @Query("SELECT ja.user.id FROM JobApplication ja WHERE ja.jobPosting.id = :jobPostingId")
+    List<UUID> findApplicantIdsByJobPostingId(@Param("jobPostingId") UUID jobPostingId);
 }
