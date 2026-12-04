@@ -42,9 +42,10 @@ public interface StudentProfileRepository extends JpaRepository<StudentProfile, 
 
     @Modifying(clearAutomatically = true, flushAutomatically = true)
     @Query("UPDATE StudentProfile sp SET sp.overallScore = :score, sp.challengesCompleted = :challengesCompleted"
-            + ", sp.lastModifiedDate = CURRENT_TIMESTAMP, sp.lastModifiedBy = 'system' WHERE sp.id = :id")
+            + ", sp.lastModifiedDate = CURRENT_TIMESTAMP, sp.lastModifiedBy = :modifiedBy WHERE sp.id = :id")
     int updateScore(@Param("id") UUID id, @Param("score") Double score,
-                    @Param("challengesCompleted") int challengesCompleted);
+                    @Param("challengesCompleted") int challengesCompleted,
+                    @Param("modifiedBy") String modifiedBy);
 
     @Query("SELECT sp FROM StudentProfile sp WHERE sp.overallScore >= :minScore"
             + " AND sp.challengesCompleted >= :minChallenges ORDER BY sp.overallScore DESC")

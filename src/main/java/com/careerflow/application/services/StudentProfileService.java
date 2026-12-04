@@ -1,5 +1,6 @@
 package com.careerflow.application.services;
 
+import org.springframework.data.domain.AuditorAware;
 import com.careerflow.domain.repositories.InstitutionRepository;
 import com.careerflow.domain.entities.Institution;
 import com.careerflow.domain.valueobjects.Role;
@@ -29,6 +30,7 @@ public class StudentProfileService {
     private final UserRepository userRepository;
     private final SubmissionRepository submissionRepository;
     private final InstitutionRepository institutionRepository;
+    private final AuditorAware<String> auditorAware;
 
     @Transactional
     public StudentProfileResponse create(UUID userId, StudentProfileRequest request) {
@@ -148,7 +150,8 @@ public class StudentProfileService {
 
     @Transactional
     public void updateScore(UUID studentId, Double score, int challengesCompleted) {
-        if (studentProfileRepository.updateScore(studentId, score, challengesCompleted) == 0) {
+        if (studentProfileRepository.updateScore(studentId, score, challengesCompleted,
+                auditorAware.getCurrentAuditor().orElse("system")) == 0) {
             throw new ResourceNotFoundException("Student profile not found: " + studentId);
         }
     }
