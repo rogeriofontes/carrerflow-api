@@ -1,5 +1,6 @@
 package com.careerflow.domain.repositories;
 
+import java.time.LocalDateTime;
 import java.util.List;
 import org.springframework.data.domain.Pageable;
 import com.careerflow.domain.entities.EvaluationStatus;
@@ -17,11 +18,16 @@ public interface StarEvaluationRepository extends JpaRepository<StarEvaluation, 
 
     Optional<StarEvaluation> findBySubmissionId(UUID submissionId);
 
+    /** FAILED evaluations, plus PENDING ones whose async evaluation was lost (e.g. restart). */
     @Query("SELECT se FROM StarEvaluation se JOIN FETCH se.submission"
-            + " WHERE se.evaluationStatus = :status AND se.attempts < :maxAttempts ORDER BY se.lastModifiedDate")
-    List<StarEvaluation> findByEvaluationStatusAndAttemptsLessThan(@Param("status") EvaluationStatus status,
-                                                                  @Param("maxAttempts") int maxAttempts,
-                                                                  Pageable pageable);
+            + " WHERE se.attempts < :maxAttempts"
+            + " AND (se.evaluationStatus = com.careerflow.domain.entities.EvaluationStatus.FAILED"
+            + " OR (se.evaluationStatus = com.careerflow.domain.entities.EvaluationStatus.PENDING"
+            + " AND se.lastModifiedDate < :stalePendingBefore))"
+            + " ORDER BY se.lastModifiedDate")
+    List<StarEvaluation> findRetryable(@Param("maxAttempts") int maxAttempts,
+                                       @Param("stalePendingBefore") LocalDateTime stalePendingBefore,
+                                       Pageable pageable);
 
     @Query("SELECT AVG(se.finalScore) FROM StarEvaluation se"
             + " WHERE se.evaluationStatus = com.careerflow.domain.entities.EvaluationStatus.COMPLETED")
