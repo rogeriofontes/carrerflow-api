@@ -30,6 +30,10 @@ spring:
     baseline-on-migrate: true
 
 careerflow:
+  evaluation:
+    max-attempts: ${EVALUATION_MAX_ATTEMPTS:5}
+    retry-interval-ms: ${EVALUATION_RETRY_INTERVAL_MS:300000}
+    pending-timeout-ms: ${EVALUATION_PENDING_TIMEOUT_MS:600000}
   rate-limit:
     auth:
       max-requests: ${AUTH_RATE_LIMIT:20}

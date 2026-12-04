@@ -1,5 +1,9 @@
 package com.careerflow.domain.repositories;
 
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Page;
+import org.springframework.data.repository.query.Param;
+import org.springframework.data.jpa.repository.Query;
 import com.careerflow.domain.entities.ApplicationStatus;
 import com.careerflow.domain.entities.JobApplication;
 import org.springframework.data.jpa.repository.JpaRepository;
@@ -22,4 +26,30 @@ public interface JobApplicationRepository extends JpaRepository<JobApplication, 
     boolean existsByUserIdAndJobPostingId(UUID userId, UUID jobPostingId);
 
     boolean existsByUserIdAndJobPostingIdAndIdNot(UUID userId, UUID jobPostingId, UUID id);
+
+    @Query("SELECT ja.applicationStatus, COUNT(ja) FROM JobApplication ja GROUP BY ja.applicationStatus")
+    List<Object[]> countGroupedByStatus();
+
+    @Query("SELECT ja.applicationStatus, COUNT(ja) FROM JobApplication ja WHERE ja.user.id IN"
+            + " (SELECT sp.user.id FROM StudentProfile sp WHERE sp.linkedInstitution.id = :institutionId)"
+            + " GROUP BY ja.applicationStatus")
+    List<Object[]> countGroupedByStatusForInstitution(@Param("institutionId") UUID institutionId);
+
+    @Query("SELECT COUNT(DISTINCT ja.user.id) FROM JobApplication ja WHERE ja.applicationStatus = :status"
+            + " AND ja.user.id IN (SELECT sp.user.id FROM StudentProfile sp)")
+    long countStudentsWithStatus(@Param("status") ApplicationStatus status);
+
+    @Query("SELECT COUNT(DISTINCT ja.user.id) FROM JobApplication ja WHERE ja.applicationStatus = :status"
+            + " AND ja.user.id IN (SELECT sp.user.id FROM StudentProfile sp WHERE sp.linkedInstitution.id = :institutionId)")
+    long countStudentsWithStatusForInstitution(@Param("status") ApplicationStatus status,
+                                               @Param("institutionId") UUID institutionId);
+
+    Page<JobApplication> findByJobPostingIdAndCompanyId(UUID jobPostingId, UUID companyId, Pageable pageable);
+
+    Page<JobApplication> findByJobPostingIdAndCompanyIdAndApplicationStatus(UUID jobPostingId, UUID companyId,
+                                                                            ApplicationStatus status,
+                                                                            Pageable pageable);
+
+    @Query("SELECT ja.user.id FROM JobApplication ja WHERE ja.jobPosting.id = :jobPostingId")
+    List<UUID> findApplicantIdsByJobPostingId(@Param("jobPostingId") UUID jobPostingId);
 }

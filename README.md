@@ -91,6 +91,13 @@ mvn test
 | POST | `/students` | Criar perfil de estudante | STUDENT |
 | DELETE | `/students/me` | Excluir o próprio perfil (e submissões) | STUDENT |
 | POST | `/companies` | Criar perfil de empresa | COMPANY |
+| GET | `/job-postings/{id}/applications` | Candidatos da vaga com perfil, nota STAR, aderência de skills e currículos (`?status=`) | COMPANY dona |
+| GET | `/job-postings/{id}/matches` | Alunos aderentes às skills da vaga que ainda não se candidataram | COMPANY dona |
+| POST | `/institutions` | Criar perfil da instituição (gera código de convite) | INSTITUTION |
+| GET | `/institutions/me/students` | Alunos vinculados à instituição | INSTITUTION |
+| POST | `/institutions/me/invite-code` | Gerar novo código de convite | INSTITUTION |
+| POST | `/students/me/institution` | Vincular-se a uma instituição com `{"inviteCode"}` | STUDENT |
+| DELETE | `/students/me/institution` | Desvincular-se da instituição | STUDENT |
 | GET | `/challenges` | Listar desafios | Público |
 | POST | `/challenges` | Criar desafio | COMPANY/ADMIN |
 | PUT | `/challenges/{id}` | Editar desafio | Empresa dona/ADMIN |
@@ -139,6 +146,7 @@ score = (situation × 0.2) + (task × 0.2) + (action × 0.3) + (result × 0.3)
 | `CORS_ALLOWED_ORIGINS` | localhost:3000, localhost:5173 (vazio em `prod`) | Origens do frontend, separadas por vírgula |
 | `SWAGGER_ENABLED` | false (só em `prod`) | Reativa o Swagger em `prod` |
 | `AUTH_RATE_LIMIT` | 20 | Requisições por minuto, por IP, em `/auth/login`, `/auth/register` e `/auth/refresh` (acima → 429) |
+| `EVALUATION_MAX_ATTEMPTS` | 5 | Tentativas de avaliação por IA antes de desistir (`FAILED`) |
 | `ADMIN_EMAIL` | - | E-mail do admin root criado na subida |
 | `ADMIN_PASSWORD` | - | Senha do admin root |
 | `ADMIN_NAME` | Administrador | Nome do admin root |
