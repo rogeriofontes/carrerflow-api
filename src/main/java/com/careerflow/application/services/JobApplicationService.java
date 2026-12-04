@@ -45,7 +45,8 @@ public class JobApplicationService {
     public JobApplicationResponse update(User actor, UUID id, JobApplicationRequest request) {
         JobApplication application = findAccessible(actor, id);
         if (request.userId() != null && !request.userId().equals(application.getUser().getId())) {
-            application.setUser(findUser(AccessPolicy.resolveTargetUser(actor, request.userId())));
+            AccessPolicy.requireAdminOr(actor);
+            application.setUser(findUser(request.userId()));
         }
         application.setCompany(findCompany(request.companyId()));
         application.setPosition(request.position());
