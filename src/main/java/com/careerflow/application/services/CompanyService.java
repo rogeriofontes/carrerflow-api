@@ -28,6 +28,9 @@ public class CompanyService {
     public CompanyResponse create(UUID userId, CompanyRequest request) {
         User user = userRepository.findById(userId)
                 .orElseThrow(() -> new ResourceNotFoundException("User not found: " + userId));
+        if (companyRepository.findByUserId(userId).isPresent()) {
+            throw new IllegalArgumentException("Company profile already exists for user: " + userId);
+        }
 
         Company company = Company.builder()
                 .user(user)
