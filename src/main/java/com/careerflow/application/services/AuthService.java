@@ -68,7 +68,7 @@ public class AuthService {
     public AuthResponse refresh(String refreshToken) {
         User user = jwtTokenProvider.parseRefreshToken(refreshToken)
                 .flatMap(subject -> userRepository.findById(subject.userId())
-                        .filter(u -> !u.isTokenRevoked(subject.issuedAt())))
+                        .filter(u -> !u.isTokenRevoked(subject.tokenVersion())))
                 .filter(User::isActive)
                 .orElseThrow(() -> new InvalidTokenException("Invalid or expired refresh token"));
         return issueTokens(user);

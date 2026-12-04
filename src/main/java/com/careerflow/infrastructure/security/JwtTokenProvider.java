@@ -8,7 +8,6 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
 
 import javax.crypto.SecretKey;
-import java.time.Instant;
 import java.util.Base64;
 import java.util.Date;
 import java.util.Optional;
@@ -19,6 +18,7 @@ import java.util.UUID;
 public class JwtTokenProvider {
 
     private static final String CLAIM_TYPE = "type";
+    private static final String CLAIM_VERSION = "ver";
     private static final String ACCESS_TOKEN = "access";
     private static final String REFRESH_TOKEN = "refresh";
 
@@ -47,11 +47,11 @@ public class JwtTokenProvider {
         return ACCESS_TOKEN.equals(parseClaims(token).get(CLAIM_TYPE, String.class));
     }
 
-    public Instant getIssuedAt(String token) {
-        return parseClaims(token).getIssuedAt().toInstant();
+    public Integer getTokenVersion(String token) {
+        return parseClaims(token).get(CLAIM_VERSION, Integer.class);
     }
 
-    public record TokenSubject(UUID userId, Instant issuedAt) {
+    public record TokenSubject(UUID userId, Integer tokenVersion) {
     }
 
     /** Returns the subject of a valid refresh token, or empty if the token is invalid, expired or not a refresh token. */
@@ -61,7 +61,7 @@ public class JwtTokenProvider {
             if (!REFRESH_TOKEN.equals(claims.get(CLAIM_TYPE, String.class))) {
                 return Optional.empty();
             }
-            return Optional.of(new TokenSubject(UUID.fromString(claims.getSubject()), claims.getIssuedAt().toInstant()));
+            return Optional.of(new TokenSubject(UUID.fromString(claims.getSubject()), claims.get(CLAIM_VERSION, Integer.class)));
         } catch (JwtException | IllegalArgumentException e) {
             return Optional.empty();
         }
@@ -85,6 +85,7 @@ public class JwtTokenProvider {
                 .claim("email", user.getEmail())
                 .claim("role", user.getRole().name())
                 .claim(CLAIM_TYPE, type)
+                .claim(CLAIM_VERSION, user.getTokenVersion())
                 .issuedAt(now)
                 .expiration(expiryDate)
                 .signWith(key)

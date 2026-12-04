@@ -69,7 +69,6 @@ class SecurityFlowsIntegrationTest {
         String access = token(auth);
         String refresh = auth.get("refreshToken").asText();
         String email = auth.get("user").get("email").asText();
-        Thread.sleep(1100);
 
         call(patch("/users/me/password"), access, "{\"currentPassword\":\"password123\",\"newPassword\":\"newPassword123\"}")
                 .andExpect(status().isNoContent());
