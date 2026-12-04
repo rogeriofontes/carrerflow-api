@@ -163,9 +163,14 @@ public class JobApplicationService {
     private void applyTarget(JobApplication application, JobApplicationRequest request) {
         if (request.jobPostingId() != null) {
             JobPosting posting = jobPostingService.findEntity(request.jobPostingId());
+            boolean samePosting = posting.getId().equals(postingId(application));
             application.setJobPosting(posting);
             application.setCompany(posting.getCompany());
-            application.setPosition(StringUtils.hasText(request.position()) ? request.position() : posting.getTitle());
+            if (StringUtils.hasText(request.position())) {
+                application.setPosition(request.position());
+            } else if (!samePosting) {
+                application.setPosition(posting.getTitle());
+            }
             return;
         }
         if (request.companyId() == null || !StringUtils.hasText(request.position())) {
