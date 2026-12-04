@@ -20,6 +20,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.Comparator;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
@@ -42,9 +43,12 @@ public class JobPostingPipelineService {
     public Page<PostingCandidateResponse> findCandidates(User actor, UUID postingId, ApplicationStatus status,
                                                          Pageable pageable) {
         JobPosting posting = findOwned(actor, postingId);
+        // Only applications made to the current posting company (a transferred posting keeps old applicants private).
+        UUID companyId = posting.getCompany().getId();
         Page<JobApplication> applications = status == null
-                ? jobApplicationRepository.findByJobPostingId(postingId, pageable)
-                : jobApplicationRepository.findByJobPostingIdAndApplicationStatus(postingId, status, pageable);
+                ? jobApplicationRepository.findByJobPostingIdAndCompanyId(postingId, companyId, pageable)
+                : jobApplicationRepository.findByJobPostingIdAndCompanyIdAndApplicationStatus(
+                        postingId, companyId, status, pageable);
         List<UUID> userIds = applications.getContent().stream().map(app -> app.getUser().getId()).toList();
         Map<UUID, StudentProfile> profiles = userIds.isEmpty() ? Map.of()
                 : studentProfileRepository.findByUserIdIn(userIds).stream()
@@ -108,10 +112,14 @@ public class JobPostingPipelineService {
 
     private static List<String> matchedSkills(JobPosting posting, StudentProfile profile) {
         Set<String> studentSkills = normalized(profile.getSkills());
-        return posting.getSkills().stream()
-                .filter(skill -> studentSkills.contains(skill.trim().toLowerCase(Locale.ROOT)))
-                .distinct()
-                .toList();
+        Map<String, String> matched = new LinkedHashMap<>();
+        for (String skill : posting.getSkills()) {
+            String key = skill.trim().toLowerCase(Locale.ROOT);
+            if (studentSkills.contains(key)) {
+                matched.putIfAbsent(key, skill);
+            }
+        }
+        return List.copyOf(matched.values());
     }
 
     private static Double skillMatch(JobPosting posting, List<String> matched) {

@@ -44,10 +44,11 @@ public interface JobApplicationRepository extends JpaRepository<JobApplication, 
     long countStudentsWithStatusForInstitution(@Param("status") ApplicationStatus status,
                                                @Param("institutionId") UUID institutionId);
 
-    Page<JobApplication> findByJobPostingId(UUID jobPostingId, Pageable pageable);
+    Page<JobApplication> findByJobPostingIdAndCompanyId(UUID jobPostingId, UUID companyId, Pageable pageable);
 
-    Page<JobApplication> findByJobPostingIdAndApplicationStatus(UUID jobPostingId, ApplicationStatus status,
-                                                                Pageable pageable);
+    Page<JobApplication> findByJobPostingIdAndCompanyIdAndApplicationStatus(UUID jobPostingId, UUID companyId,
+                                                                            ApplicationStatus status,
+                                                                            Pageable pageable);
 
     @Query("SELECT ja.user.id FROM JobApplication ja WHERE ja.jobPosting.id = :jobPostingId")
     List<UUID> findApplicantIdsByJobPostingId(@Param("jobPostingId") UUID jobPostingId);
