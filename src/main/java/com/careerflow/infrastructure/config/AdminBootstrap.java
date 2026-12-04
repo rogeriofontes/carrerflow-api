@@ -15,7 +15,7 @@ import org.springframework.util.StringUtils;
 
 /**
  * Creates the root ADMIN on startup when no admin exists yet, using careerflow.admin.* settings.
- * If a user with that email already exists, it is promoted to ADMIN instead.
+ * If a user with that email already exists, it is promoted to ADMIN and its password reset to the configured one.
  */
 @Component
 @RequiredArgsConstructor
@@ -37,7 +37,7 @@ public class AdminBootstrap implements ApplicationRunner {
     @Override
     @Transactional
     public void run(ApplicationArguments args) {
-        if (userRepository.existsByRole(Role.ADMIN)) {
+        if (userRepository.countByRoleAndActiveTrue(Role.ADMIN) > 0) {
             return;
         }
         if (!StringUtils.hasText(email) || !StringUtils.hasText(password)) {
@@ -51,6 +51,7 @@ public class AdminBootstrap implements ApplicationRunner {
                         .email(email)
                         .password(passwordEncoder.encode(password))
                         .build());
+        admin.setPassword(passwordEncoder.encode(password));
         admin.setRole(Role.ADMIN);
         admin.setActive(true);
         userRepository.save(admin);
