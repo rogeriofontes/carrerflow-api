@@ -95,7 +95,7 @@ public class SubmissionService {
         submissionRepository.flush();
         studentProfileService.updateScore(studentId,
                 evaluationRepository.findAverageScoreByStudentId(studentId).orElse(0.0),
-                (int) submissionRepository.countByStudentId(studentId));
+                (int) submissionRepository.countDistinctChallengesByStudentId(studentId));
     }
 
     private Submission findOwned(User actor, UUID id) {

@@ -5,6 +5,7 @@ import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 
 import java.util.List;
@@ -20,6 +21,9 @@ public interface SubmissionRepository extends JpaRepository<Submission, UUID> {
     boolean existsByStudentIdAndChallengeId(UUID studentId, UUID challengeId);
 
     long countByStudentId(UUID studentId);
+
+    @Query("SELECT COUNT(DISTINCT s.challenge.id) FROM Submission s WHERE s.student.id = :studentId")
+    long countDistinctChallengesByStudentId(@Param("studentId") UUID studentId);
 
     Page<Submission> findByStudentIdAndChallengeCompanyUserId(UUID studentId, UUID companyUserId, Pageable pageable);
 
