@@ -1,5 +1,6 @@
 package com.careerflow.application.services;
 
+import com.careerflow.application.exceptions.InvalidTokenException;
 import com.careerflow.application.dto.*;
 import com.careerflow.domain.entities.User;
 import com.careerflow.domain.repositories.UserRepository;
@@ -45,15 +46,8 @@ public class AuthService {
         user = userRepository.save(user);
         log.info("User registered: {}", user.getEmail());
 
-        String accessToken = jwtTokenProvider.generateAccessToken(user);
-        String refreshToken = jwtTokenProvider.generateRefreshToken(user);
 
-        return new AuthResponse(
-                accessToken,
-                refreshToken,
-                jwtTokenProvider.getAccessTokenExpirationMs(),
-                toUserResponse(user)
-        );
+        return issueTokens(user);
     }
 
     public AuthResponse login(AuthRequest request) {
@@ -64,14 +58,25 @@ public class AuthService {
         UserPrincipal principal = (UserPrincipal) authentication.getPrincipal();
         User user = principal.user();
 
-        String accessToken = jwtTokenProvider.generateAccessToken(user);
-        String refreshToken = jwtTokenProvider.generateRefreshToken(user);
 
         log.info("User logged in: {}", user.getEmail());
 
+        return issueTokens(user);
+    }
+
+    @Transactional(readOnly = true)
+    public AuthResponse refresh(String refreshToken) {
+        User user = jwtTokenProvider.parseRefreshToken(refreshToken)
+                .flatMap(userRepository::findById)
+                .filter(User::isActive)
+                .orElseThrow(() -> new InvalidTokenException("Invalid or expired refresh token"));
+        return issueTokens(user);
+    }
+
+    private AuthResponse issueTokens(User user) {
         return new AuthResponse(
-                accessToken,
-                refreshToken,
+                jwtTokenProvider.generateAccessToken(user),
+                jwtTokenProvider.generateRefreshToken(user),
                 jwtTokenProvider.getAccessTokenExpirationMs(),
                 toUserResponse(user)
         );

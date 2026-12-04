@@ -1,5 +1,6 @@
 package com.careerflow.application.services;
 
+import com.careerflow.domain.entities.User;
 import com.careerflow.application.exceptions.ResourceNotFoundException;
 import com.careerflow.application.dto.StarEvaluationResponse;
 import com.careerflow.application.gateways.AiEvaluationGateway;
@@ -89,7 +90,10 @@ public class StarEvaluationService {
     }
 
     @Transactional(readOnly = true)
-    public StarEvaluationResponse findBySubmissionId(UUID submissionId) {
+    public StarEvaluationResponse findBySubmissionId(User actor, UUID submissionId) {
+        Submission submission = submissionRepository.findById(submissionId)
+                .orElseThrow(() -> new ResourceNotFoundException("Submission not found: " + submissionId));
+        AccessPolicy.requireCanReadSubmission(actor, submission);
         StarEvaluation evaluation = evaluationRepository.findBySubmissionId(submissionId)
                 .orElseThrow(() -> new ResourceNotFoundException("Evaluation not found for submission: " + submissionId));
 

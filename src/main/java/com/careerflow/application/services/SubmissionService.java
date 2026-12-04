@@ -1,5 +1,6 @@
 package com.careerflow.application.services;
 
+import com.careerflow.domain.valueobjects.Role;
 import com.careerflow.application.exceptions.ResourceNotFoundException;
 import com.careerflow.application.dto.SubmissionRequest;
 import com.careerflow.application.dto.SubmissionResponse;
@@ -99,20 +100,40 @@ public class SubmissionService {
     }
 
     @Transactional(readOnly = true)
-    public SubmissionResponse findById(UUID id) {
+    public SubmissionResponse findById(User actor, UUID id) {
         Submission submission = submissionRepository.findById(id)
                 .orElseThrow(() -> new ResourceNotFoundException("Submission not found: " + id));
+        AccessPolicy.requireCanReadSubmission(actor, submission);
         return toResponse(submission);
     }
 
+    /** Companies only see the student's submissions to their own challenges. */
     @Transactional(readOnly = true)
-    public Page<SubmissionResponse> findByStudent(UUID studentId, Pageable pageable) {
+    public Page<SubmissionResponse> findByStudent(User actor, UUID studentId, Pageable pageable) {
+        if (!AccessPolicy.canReadAllSubmissions(actor)) {
+            if (actor.getRole() == Role.COMPANY) {
+                return submissionRepository.findByStudentIdAndChallengeCompanyUserId(studentId, actor.getId(), pageable)
+                        .map(this::toResponse);
+            }
+            StudentProfile student = studentProfileRepository.findById(studentId)
+                    .orElseThrow(() -> new ResourceNotFoundException("Student profile not found: " + studentId));
+            AccessPolicy.requireAdminOr(actor, student.getUser().getId());
+        }
         return submissionRepository.findByStudentId(studentId, pageable).map(this::toResponse);
     }
 
+    /** The challenge owner sees all submissions; other users only their own. */
     @Transactional(readOnly = true)
-    public Page<SubmissionResponse> findByChallenge(UUID challengeId, Pageable pageable) {
-        return submissionRepository.findByChallengeId(challengeId, pageable).map(this::toResponse);
+    public Page<SubmissionResponse> findByChallenge(User actor, UUID challengeId, Pageable pageable) {
+        Challenge challenge = challengeRepository.findById(challengeId)
+                .orElseThrow(() -> new ResourceNotFoundException("Challenge not found: " + challengeId));
+        boolean owner = challenge.getCompany() != null
+                && challenge.getCompany().getUser().getId().equals(actor.getId());
+        if (owner || AccessPolicy.canReadAllSubmissions(actor)) {
+            return submissionRepository.findByChallengeId(challengeId, pageable).map(this::toResponse);
+        }
+        return submissionRepository.findByChallengeIdAndStudentUserId(challengeId, actor.getId(), pageable)
+                .map(this::toResponse);
     }
 
     @Transactional(readOnly = true)

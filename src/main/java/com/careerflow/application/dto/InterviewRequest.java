@@ -13,7 +13,7 @@ public record InterviewRequest(
         @NotNull Instant scheduledAt,
         @NotNull InterviewType type,
         @Size(max = 255) String location,
-        @NotNull InterviewResult result,
+        InterviewResult result,
         @Size(max = 2000) String notes
 ) {
 }

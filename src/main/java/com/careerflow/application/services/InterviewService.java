@@ -1,5 +1,7 @@
 package com.careerflow.application.services;
 
+import com.careerflow.domain.entities.JobApplication;
+import com.careerflow.domain.entities.InterviewResult;
 import com.careerflow.application.dto.InterviewRequest;
 import com.careerflow.application.dto.InterviewResponse;
 import com.careerflow.application.exceptions.ResourceNotFoundException;
@@ -25,13 +27,18 @@ public class InterviewService {
     private final JobApplicationService jobApplicationService;
     private final CompanyRepository companyRepository;
 
+    /** Only the company that owns the application (or an admin) manages interviews; they start PENDING. */
     public InterviewResponse create(User actor, InterviewRequest request) {
+        JobApplication application = jobApplicationService.findManageable(actor, request.jobApplicationId());
+        if (application.getApplicationStatus().isClosed()) {
+            throw new IllegalArgumentException("Cannot schedule an interview for a closed application");
+        }
         Interview interview = Interview.builder()
-                .jobApplication(jobApplicationService.findAccessible(actor, request.jobApplicationId()))
+                .jobApplication(application)
                 .scheduledAt(request.scheduledAt())
                 .type(request.type())
                 .location(request.location())
-                .result(request.result())
+                .result(InterviewResult.PENDING)
                 .notes(request.notes())
                 .build();
 
@@ -39,12 +46,16 @@ public class InterviewService {
     }
 
     public InterviewResponse update(User actor, UUID id, InterviewRequest request) {
-        Interview interview = findAccessible(actor, id);
-        interview.setJobApplication(jobApplicationService.findAccessible(actor, request.jobApplicationId()));
+        Interview interview = findManageable(actor, id);
+        if (!interview.getJobApplication().getId().equals(request.jobApplicationId())) {
+            throw new IllegalArgumentException("An interview cannot be moved to another application");
+        }
         interview.setScheduledAt(request.scheduledAt());
         interview.setType(request.type());
         interview.setLocation(request.location());
-        interview.setResult(request.result());
+        if (request.result() != null) {
+            interview.setResult(request.result());
+        }
         interview.setNotes(request.notes());
         return InterviewResponse.from(interview);
     }
@@ -74,7 +85,14 @@ public class InterviewService {
     }
 
     public void delete(User actor, UUID id) {
-        interviewRepository.delete(findAccessible(actor, id));
+        interviewRepository.delete(findManageable(actor, id));
+    }
+
+    private Interview findManageable(User actor, UUID id) {
+        Interview interview = interviewRepository.findById(id)
+                .orElseThrow(() -> new ResourceNotFoundException("Interview not found: " + id));
+        jobApplicationService.findManageable(actor, interview.getJobApplication().getId());
+        return interview;
     }
 
     private Interview findAccessible(User actor, UUID id) {

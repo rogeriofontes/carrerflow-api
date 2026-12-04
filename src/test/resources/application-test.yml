@@ -12,6 +12,8 @@ spring:
     enabled: false
 
 careerflow:
+  cors:
+    allowed-origins: http://localhost:3000
   jwt:
     secret: dGVzdC1zZWNyZXQta2V5LWZvci11bml0LXRlc3RzLTEyMzQ1Njc4OTAxMjM0NTY=
     expiration-ms: 3600000

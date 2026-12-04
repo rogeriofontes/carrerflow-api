@@ -140,3 +140,13 @@ Content-Type: application/json
 {
   "role": "INSTITUTION"
 }
+
+### -------------------------------------------------------
+### Renovar tokens com o refresh token (o refresh token não acessa a API)
+### -------------------------------------------------------
+POST {{base_url}}/auth/refresh
+Content-Type: application/json
+
+{
+  "refreshToken": "{{refresh_token}}"
+}

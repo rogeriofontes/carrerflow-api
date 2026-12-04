@@ -38,8 +38,9 @@ public class SubmissionController {
 
     @GetMapping("/{id}")
     @Operation(summary = "Get submission by ID")
-    public ResponseEntity<SubmissionResponse> findById(@PathVariable UUID id) {
-        return ResponseEntity.ok(submissionService.findById(id));
+    public ResponseEntity<SubmissionResponse> findById(@AuthenticationPrincipal UserPrincipal principal,
+                                                       @PathVariable UUID id) {
+        return ResponseEntity.ok(submissionService.findById(principal.user(), id));
     }
 
     @PutMapping("/{id}")
@@ -69,14 +70,14 @@ public class SubmissionController {
     @GetMapping("/student/{studentId}")
     @Operation(summary = "List submissions by student")
     public ResponseEntity<Page<SubmissionResponse>> findByStudent(
-            @PathVariable UUID studentId, Pageable pageable) {
-        return ResponseEntity.ok(submissionService.findByStudent(studentId, pageable));
+            @AuthenticationPrincipal UserPrincipal principal, @PathVariable UUID studentId, Pageable pageable) {
+        return ResponseEntity.ok(submissionService.findByStudent(principal.user(), studentId, pageable));
     }
 
     @GetMapping("/challenge/{challengeId}")
     @Operation(summary = "List submissions by challenge")
     public ResponseEntity<Page<SubmissionResponse>> findByChallenge(
-            @PathVariable UUID challengeId, Pageable pageable) {
-        return ResponseEntity.ok(submissionService.findByChallenge(challengeId, pageable));
+            @AuthenticationPrincipal UserPrincipal principal, @PathVariable UUID challengeId, Pageable pageable) {
+        return ResponseEntity.ok(submissionService.findByChallenge(principal.user(), challengeId, pageable));
     }
 }

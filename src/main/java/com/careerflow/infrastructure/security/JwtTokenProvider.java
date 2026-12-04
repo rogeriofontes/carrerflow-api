@@ -10,11 +10,16 @@ import org.springframework.stereotype.Component;
 import javax.crypto.SecretKey;
 import java.util.Base64;
 import java.util.Date;
+import java.util.Optional;
 import java.util.UUID;
 
 @Component
 @Slf4j
 public class JwtTokenProvider {
+
+    private static final String CLAIM_TYPE = "type";
+    private static final String ACCESS_TOKEN = "access";
+    private static final String REFRESH_TOKEN = "refresh";
 
     private final SecretKey key;
     private final long accessTokenExpirationMs;
@@ -30,18 +35,39 @@ public class JwtTokenProvider {
     }
 
     public String generateAccessToken(User user) {
-        return generateToken(user, accessTokenExpirationMs);
+        return generateToken(user, accessTokenExpirationMs, ACCESS_TOKEN);
     }
 
     public String generateRefreshToken(User user) {
-        return generateToken(user, refreshTokenExpirationMs);
+        return generateToken(user, refreshTokenExpirationMs, REFRESH_TOKEN);
+    }
+
+    public boolean isAccessToken(String token) {
+        return ACCESS_TOKEN.equals(parseClaims(token).get(CLAIM_TYPE, String.class));
+    }
+
+    /** Returns the user id of a valid refresh token, or empty if the token is invalid, expired or not a refresh token. */
+    public Optional<UUID> parseRefreshToken(String token) {
+        try {
+            Claims claims = parseClaims(token);
+            if (!REFRESH_TOKEN.equals(claims.get(CLAIM_TYPE, String.class))) {
+                return Optional.empty();
+            }
+            return Optional.of(UUID.fromString(claims.getSubject()));
+        } catch (JwtException | IllegalArgumentException e) {
+            return Optional.empty();
+        }
+    }
+
+    private Claims parseClaims(String token) {
+        return Jwts.parser().verifyWith(key).build().parseSignedClaims(token).getPayload();
     }
 
     public Long getAccessTokenExpirationMs() {
         return accessTokenExpirationMs;
     }
 
-    private String generateToken(User user, long expirationMs) {
+    private String generateToken(User user, long expirationMs, String type) {
         Date now = new Date();
         Date expiryDate = new Date(now.getTime() + expirationMs);
 
@@ -50,6 +76,7 @@ public class JwtTokenProvider {
                 .subject(user.getId().toString())
                 .claim("email", user.getEmail())
                 .claim("role", user.getRole().name())
+                .claim(CLAIM_TYPE, type)
                 .issuedAt(now)
                 .expiration(expiryDate)
                 .signWith(key)
