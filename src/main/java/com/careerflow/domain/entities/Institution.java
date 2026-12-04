@@ -28,4 +28,8 @@ public class Institution extends BaseEntity {
     /** Shared with students so they can link their profile to this institution. */
     @Column(name = "invite_code", nullable = false, unique = true, length = 20)
     private String inviteCode;
+
+    /** Concurrent edits (e.g. profile update vs. invite rotation) fail instead of restoring a revoked code. */
+    @Version
+    private Long version;
 }

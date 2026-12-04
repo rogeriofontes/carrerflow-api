@@ -5,6 +5,7 @@ CREATE TABLE institutions (
     description         TEXT,
     website             VARCHAR(500),
     invite_code         VARCHAR(20)  NOT NULL UNIQUE,
+    version             BIGINT       NOT NULL DEFAULT 0,
     create_by           VARCHAR(255) NOT NULL,
     created_date        TIMESTAMP(6) NOT NULL,
     last_modified_by    VARCHAR(255),
