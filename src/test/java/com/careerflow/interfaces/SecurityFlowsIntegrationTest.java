@@ -64,6 +64,29 @@ class SecurityFlowsIntegrationTest {
     }
 
     @Test
+    void passwordChangeRevokesPreviouslyIssuedTokens() throws Exception {
+        JsonNode auth = register("STUDENT");
+        String access = token(auth);
+        String refresh = auth.get("refreshToken").asText();
+        String email = auth.get("user").get("email").asText();
+        Thread.sleep(1100);
+
+        call(patch("/users/me/password"), access, "{\"currentPassword\":\"password123\",\"newPassword\":\"newPassword123\"}")
+                .andExpect(status().isNoContent());
+
+        call(get("/users/me"), access, null).andExpect(status().isUnauthorized());
+        mockMvc.perform(post("/auth/refresh").contentType(MediaType.APPLICATION_JSON)
+                        .content(json("{\"refreshToken\":\"%s\"}", refresh)))
+                .andExpect(status().isUnauthorized());
+
+        String login = mockMvc.perform(post("/auth/login").contentType(MediaType.APPLICATION_JSON)
+                        .content(json("{\"email\":\"%s\",\"password\":\"newPassword123\"}", email)))
+                .andExpect(status().isOk())
+                .andReturn().getResponse().getContentAsString();
+        call(get("/users/me"), token(objectMapper.readTree(login)), null).andExpect(status().isOk());
+    }
+
+    @Test
     void submissionsAndEvaluationsAreOnlyReadableByAuthorizedUsers() throws Exception {
         Fixture f = fixture();
         String other = token(register("STUDENT"));

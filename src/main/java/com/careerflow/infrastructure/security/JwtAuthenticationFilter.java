@@ -36,7 +36,9 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
                 String email = extractEmailFromToken(jwt);
 
                 UserDetails userDetails = userDetailsService.loadUserByUsername(email);
-                if (!userDetails.isEnabled()) {
+                boolean revoked = userDetails instanceof UserPrincipal principal
+                        && principal.user().isTokenRevoked(jwtTokenProvider.getIssuedAt(jwt));
+                if (!userDetails.isEnabled() || revoked) {
                     filterChain.doFilter(request, response);
                     return;
                 }

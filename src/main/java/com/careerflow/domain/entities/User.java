@@ -5,6 +5,9 @@ import com.careerflow.domain.valueobjects.Role;
 import jakarta.persistence.*;
 import lombok.*;
 
+import java.time.Instant;
+import java.time.temporal.ChronoUnit;
+
 @Entity
 @Table(name = "users")
 @Getter
@@ -30,4 +33,18 @@ public class User extends BaseEntity {
     @Column(nullable = false)
     @Builder.Default
     private boolean active = true;
+
+    @Column(name = "password_changed_at")
+    private Instant passwordChangedAt;
+
+    public void changePassword(String encodedPassword) {
+        this.password = encodedPassword;
+        this.passwordChangedAt = Instant.now();
+    }
+
+    /** Tokens carry second precision; anything issued before the last password change is revoked. */
+    public boolean isTokenRevoked(Instant tokenIssuedAt) {
+        return passwordChangedAt != null
+                && tokenIssuedAt.isBefore(passwordChangedAt.truncatedTo(ChronoUnit.SECONDS));
+    }
 }

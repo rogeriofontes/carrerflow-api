@@ -8,6 +8,7 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
 
 import javax.crypto.SecretKey;
+import java.time.Instant;
 import java.util.Base64;
 import java.util.Date;
 import java.util.Optional;
@@ -46,14 +47,21 @@ public class JwtTokenProvider {
         return ACCESS_TOKEN.equals(parseClaims(token).get(CLAIM_TYPE, String.class));
     }
 
-    /** Returns the user id of a valid refresh token, or empty if the token is invalid, expired or not a refresh token. */
-    public Optional<UUID> parseRefreshToken(String token) {
+    public Instant getIssuedAt(String token) {
+        return parseClaims(token).getIssuedAt().toInstant();
+    }
+
+    public record TokenSubject(UUID userId, Instant issuedAt) {
+    }
+
+    /** Returns the subject of a valid refresh token, or empty if the token is invalid, expired or not a refresh token. */
+    public Optional<TokenSubject> parseRefreshToken(String token) {
         try {
             Claims claims = parseClaims(token);
             if (!REFRESH_TOKEN.equals(claims.get(CLAIM_TYPE, String.class))) {
                 return Optional.empty();
             }
-            return Optional.of(UUID.fromString(claims.getSubject()));
+            return Optional.of(new TokenSubject(UUID.fromString(claims.getSubject()), claims.getIssuedAt().toInstant()));
         } catch (JwtException | IllegalArgumentException e) {
             return Optional.empty();
         }

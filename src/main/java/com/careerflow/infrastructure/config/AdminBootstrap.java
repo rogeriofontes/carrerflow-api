@@ -51,7 +51,7 @@ public class AdminBootstrap implements ApplicationRunner {
                         .email(email)
                         .password(passwordEncoder.encode(password))
                         .build());
-        admin.setPassword(passwordEncoder.encode(password));
+        admin.changePassword(passwordEncoder.encode(password));
         admin.setRole(Role.ADMIN);
         admin.setActive(true);
         userRepository.save(admin);
