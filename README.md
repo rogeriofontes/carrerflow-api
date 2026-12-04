@@ -195,7 +195,7 @@ na desistência), entrevista agendada/atualizada (candidato) e avaliação STAR 
 | `MAIL_ENABLED` | `false` (`true` no compose) | Liga o envio por SMTP; desligado só registra no log |
 | `MAIL_HOST` / `MAIL_PORT` | `localhost` / `1025` | Servidor SMTP |
 | `MAIL_USERNAME` / `MAIL_PASSWORD` | vazio | Credenciais SMTP |
-| `MAIL_SMTP_AUTH` / `MAIL_STARTTLS` | `false` | Autenticação e STARTTLS |
+| `MAIL_SMTP_AUTH` / `MAIL_STARTTLS` | `false` | Autenticação e STARTTLS (obrigatório quando `true`) |
 | `MAIL_FROM` | `no-reply@careerflow.local` | Remetente |
 | `FRONTEND_URL` | `http://localhost:5173` | Base do link de redefinição de senha |
 | `PASSWORD_RESET_TTL_MINUTES` | `30` | Validade do token (uso único) |
