@@ -21,6 +21,12 @@ public interface SubmissionRepository extends JpaRepository<Submission, UUID> {
 
     long countByStudentId(UUID studentId);
 
+    Page<Submission> findByStudentIdAndChallengeCompanyUserId(UUID studentId, UUID companyUserId, Pageable pageable);
+
+    Page<Submission> findByChallengeIdAndStudentUserId(UUID challengeId, UUID studentUserId, Pageable pageable);
+
+    List<Submission> findAllByStudentId(UUID studentId);
+
     @Query("SELECT s.challenge.difficulty, COUNT(s) FROM Submission s GROUP BY s.challenge.difficulty")
     List<Object[]> countGroupedByDifficulty();
 }

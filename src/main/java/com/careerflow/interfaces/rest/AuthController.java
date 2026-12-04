@@ -1,5 +1,6 @@
 package com.careerflow.interfaces.rest;
 
+import com.careerflow.application.dto.RefreshTokenRequest;
 import com.careerflow.application.dto.AuthRequest;
 import com.careerflow.application.dto.AuthResponse;
 import com.careerflow.application.dto.RegisterRequest;
@@ -27,6 +28,12 @@ public class AuthController {
     @Operation(summary = "Register a new user")
     public ResponseEntity<AuthResponse> register(@Valid @RequestBody RegisterRequest request) {
         return ResponseEntity.status(HttpStatus.CREATED).body(authService.register(request));
+    }
+
+    @PostMapping("/refresh")
+    @Operation(summary = "Exchange a refresh token for a new token pair")
+    public ResponseEntity<AuthResponse> refresh(@Valid @RequestBody RefreshTokenRequest request) {
+        return ResponseEntity.ok(authService.refresh(request.refreshToken()));
     }
 
     @PostMapping("/login")

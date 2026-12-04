@@ -1,5 +1,7 @@
 package com.careerflow.interfaces.rest;
 
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import com.careerflow.infrastructure.security.UserPrincipal;
 import com.careerflow.application.dto.StarEvaluationResponse;
 import com.careerflow.application.services.StarEvaluationService;
 import io.swagger.v3.oas.annotations.Operation;
@@ -21,8 +23,9 @@ public class EvaluationController {
 
     @GetMapping("/submission/{submissionId}")
     @Operation(summary = "Get evaluation by submission ID")
-    public ResponseEntity<StarEvaluationResponse> findBySubmission(@PathVariable UUID submissionId) {
-        return ResponseEntity.ok(evaluationService.findBySubmissionId(submissionId));
+    public ResponseEntity<StarEvaluationResponse> findBySubmission(@AuthenticationPrincipal UserPrincipal principal,
+                                                                   @PathVariable UUID submissionId) {
+        return ResponseEntity.ok(evaluationService.findBySubmissionId(principal.user(), submissionId));
     }
 
     @PostMapping("/submission/{submissionId}/evaluate")

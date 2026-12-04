@@ -1,0 +1,118 @@
+### =======================================================
+### CareerFlow API - Vagas (Job Postings)
+### =======================================================
+
+### -------------------------------------------------------
+### 1. Criar vaga (empresa dona ou ADMIN)
+### -------------------------------------------------------
+POST {{base_url}}/job-postings
+Authorization: Bearer {{company_token}}
+Content-Type: application/json
+
+{
+  "companyId": "{{company_id}}",
+  "title": "Desenvolvedor Java Júnior",
+  "description": "Desenvolvimento de APIs com Spring Boot.",
+  "location": "Uberlândia - MG",
+  "workMode": "HYBRID",
+  "employmentType": "FULL_TIME",
+  "salaryMin": 3000,
+  "salaryMax": 5000,
+  "skills": ["Java", "Spring Boot", "PostgreSQL"]
+}
+
+> {%
+    client.global.set("job_posting_id", response.body.id);
+%}
+
+### -------------------------------------------------------
+### 2. Listar vagas ativas (público; filtros: companyId, skills)
+### -------------------------------------------------------
+GET {{base_url}}/job-postings?page=0&size=20
+
+###
+GET {{base_url}}/job-postings?companyId={{company_id}}
+
+###
+GET {{base_url}}/job-postings?skills=Java,Spring Boot
+
+### -------------------------------------------------------
+### 3. Ver vaga por ID (público)
+### -------------------------------------------------------
+GET {{base_url}}/job-postings/{{job_posting_id}}
+
+### -------------------------------------------------------
+### 4. Editar vaga
+### -------------------------------------------------------
+PUT {{base_url}}/job-postings/{{job_posting_id}}
+Authorization: Bearer {{company_token}}
+Content-Type: application/json
+
+{
+  "companyId": "{{company_id}}",
+  "title": "Desenvolvedor Java Pleno",
+  "description": "Desenvolvimento de APIs com Spring Boot.",
+  "location": "Remoto",
+  "workMode": "REMOTE",
+  "employmentType": "FULL_TIME",
+  "salaryMin": 6000,
+  "salaryMax": 9000,
+  "skills": ["Java", "Spring Boot"]
+}
+
+### -------------------------------------------------------
+### 5. Candidatar-se à vaga (empresa e cargo vêm da vaga)
+### -------------------------------------------------------
+POST {{base_url}}/job-applications
+Authorization: Bearer {{student_token}}
+Content-Type: application/json
+
+{
+  "jobPostingId": "{{job_posting_id}}"
+}
+
+> {%
+    client.global.set("job_application_id", response.body.id);
+%}
+
+### -------------------------------------------------------
+### 5.1 Empresa avança a candidatura (APPLIED → SCREENING → INTERVIEWING → OFFER, ou REJECTED)
+### -------------------------------------------------------
+PATCH {{base_url}}/job-applications/{{job_application_id}}/status
+Authorization: Bearer {{company_token}}
+Content-Type: application/json
+
+{
+  "status": "SCREENING"
+}
+
+### -------------------------------------------------------
+### 5.2 Empresa agenda entrevista (nasce PENDING; candidato só consulta)
+### -------------------------------------------------------
+POST {{base_url}}/interviews
+Authorization: Bearer {{company_token}}
+Content-Type: application/json
+
+{
+  "jobApplicationId": "{{job_application_id}}",
+  "scheduledAt": "2026-12-10T14:00:00Z",
+  "type": "VIDEO",
+  "location": "Google Meet"
+}
+
+### -------------------------------------------------------
+### 5.3 Candidato desiste (único status que o candidato pode definir)
+### -------------------------------------------------------
+PATCH {{base_url}}/job-applications/{{job_application_id}}/status
+Authorization: Bearer {{student_token}}
+Content-Type: application/json
+
+{
+  "status": "WITHDRAWN"
+}
+
+### -------------------------------------------------------
+### 6. Desativar vaga (some da listagem e não aceita candidaturas)
+### -------------------------------------------------------
+DELETE {{base_url}}/job-postings/{{job_posting_id}}
+Authorization: Bearer {{company_token}}

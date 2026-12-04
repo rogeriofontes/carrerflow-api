@@ -84,12 +84,23 @@ mvn test
 |---|---|---|---|
 | POST | `/auth/register` | Registrar usuário | Público |
 | POST | `/auth/login` | Login | Público |
+| POST | `/auth/refresh` | Trocar refresh token por novo par de tokens | Público |
 | GET | `/users/me` | Perfil do usuário atual | Autenticado |
+| PUT | `/users/me` | Editar o próprio nome | Autenticado |
+| PATCH | `/users/me/password` | Trocar a própria senha | Autenticado |
 | POST | `/students` | Criar perfil de estudante | STUDENT |
+| DELETE | `/students/me` | Excluir o próprio perfil (e submissões) | STUDENT |
 | POST | `/companies` | Criar perfil de empresa | COMPANY |
 | GET | `/challenges` | Listar desafios | Público |
 | POST | `/challenges` | Criar desafio | COMPANY/ADMIN |
+| PUT | `/challenges/{id}` | Editar desafio | Empresa dona/ADMIN |
+| GET | `/job-postings` | Listar vagas ativas (`companyId`, `skills`) | Público |
+| POST/PUT/DELETE | `/job-postings[/{id}]` | Criar, editar e desativar vaga | Empresa dona/ADMIN |
+| POST | `/job-applications` | Candidatar-se (`jobPostingId`, ou `companyId` + `position`); nasce `APPLIED` | Autenticado |
+| PATCH | `/job-applications/{id}/status` | Empresa: `SCREENING`/`INTERVIEWING`/`OFFER`/`REJECTED`; candidato: `WITHDRAWN` | Empresa da vaga/candidato/ADMIN |
+| POST/PUT/DELETE | `/interviews[/{id}]` | Gerenciar entrevistas (candidato só consulta) | Empresa da candidatura/ADMIN |
 | POST | `/submissions` | Submeter resposta STAR | STUDENT |
+| PUT/DELETE | `/submissions/{id}` | Editar (reavalia) ou excluir submissão | Dono/ADMIN |
 | GET | `/evaluations/submission/{id}` | Ver avaliação | Autenticado |
 | GET | `/analytics/dashboard` | Dashboard | ADMIN/INSTITUTION |
 | POST | `/matching/search` | Buscar estudantes | COMPANY/ADMIN |
@@ -124,6 +135,9 @@ score = (situation × 0.2) + (task × 0.2) + (action × 0.3) + (result × 0.3)
 | `DB_NAME` | careerflow-db | Nome do banco |
 | `DB_USER` | careerflow | Usuário do banco |
 | `DB_PASSWORD` | careerflow@123 | Senha do banco |
+| `SPRING_PROFILES_ACTIVE` | - | `prod` exige `DB_*` e `JWT_SECRET` (sem defaults), desliga Swagger e expõe só `health`/`info` |
+| `CORS_ALLOWED_ORIGINS` | localhost:3000, localhost:5173 (vazio em `prod`) | Origens do frontend, separadas por vírgula |
+| `SWAGGER_ENABLED` | false (só em `prod`) | Reativa o Swagger em `prod` |
 | `ADMIN_EMAIL` | - | E-mail do admin root criado na subida |
 | `ADMIN_PASSWORD` | - | Senha do admin root |
 | `ADMIN_NAME` | Administrador | Nome do admin root |

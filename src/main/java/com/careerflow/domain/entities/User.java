@@ -30,4 +30,18 @@ public class User extends BaseEntity {
     @Column(nullable = false)
     @Builder.Default
     private boolean active = true;
+
+    /** Embedded in every JWT; bumping it revokes all tokens issued before. */
+    @Column(name = "token_version", nullable = false)
+    @Builder.Default
+    private int tokenVersion = 0;
+
+    public void changePassword(String encodedPassword) {
+        this.password = encodedPassword;
+        this.tokenVersion++;
+    }
+
+    public boolean isTokenRevoked(Integer tokenVersionClaim) {
+        return tokenVersionClaim == null || tokenVersionClaim != tokenVersion;
+    }
 }

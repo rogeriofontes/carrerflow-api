@@ -6,6 +6,7 @@ import com.careerflow.application.dto.StudentProfileResponse;
 import com.careerflow.domain.entities.StudentProfile;
 import com.careerflow.domain.entities.User;
 import com.careerflow.domain.repositories.StudentProfileRepository;
+import com.careerflow.domain.repositories.SubmissionRepository;
 import com.careerflow.domain.repositories.UserRepository;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -23,6 +24,7 @@ public class StudentProfileService {
 
     private final StudentProfileRepository studentProfileRepository;
     private final UserRepository userRepository;
+    private final SubmissionRepository submissionRepository;
 
     @Transactional
     public StudentProfileResponse create(UUID userId, StudentProfileRequest request) {
@@ -75,6 +77,27 @@ public class StudentProfileService {
 
         profile = studentProfileRepository.save(profile);
         return toResponse(profile);
+    }
+
+    /** Removes the profile together with its submissions and their evaluations. */
+    @Transactional
+    public void deleteByUserId(UUID userId) {
+        StudentProfile profile = studentProfileRepository.findByUserId(userId)
+                .orElseThrow(() -> new ResourceNotFoundException("Student profile not found for user: " + userId));
+        delete(profile);
+    }
+
+    @Transactional
+    public void deleteById(UUID id) {
+        StudentProfile profile = studentProfileRepository.findById(id)
+                .orElseThrow(() -> new ResourceNotFoundException("Student profile not found: " + id));
+        delete(profile);
+    }
+
+    private void delete(StudentProfile profile) {
+        submissionRepository.deleteAll(submissionRepository.findAllByStudentId(profile.getId()));
+        studentProfileRepository.delete(profile);
+        log.info("Student profile deleted: {}", profile.getId());
     }
 
     @Transactional

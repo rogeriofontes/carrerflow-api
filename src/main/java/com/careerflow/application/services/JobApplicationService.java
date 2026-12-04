@@ -6,6 +6,7 @@ import com.careerflow.application.exceptions.ResourceNotFoundException;
 import com.careerflow.domain.entities.ApplicationStatus;
 import com.careerflow.domain.entities.Company;
 import com.careerflow.domain.entities.JobApplication;
+import com.careerflow.domain.entities.JobPosting;
 import com.careerflow.domain.entities.User;
 import com.careerflow.domain.repositories.CompanyRepository;
 import com.careerflow.domain.repositories.InterviewRepository;
@@ -15,8 +16,11 @@ import com.careerflow.domain.valueobjects.Role;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.util.StringUtils;
 
+import java.time.LocalDate;
 import java.util.List;
+import java.util.Objects;
 import java.util.UUID;
 
 @Service
@@ -28,31 +32,74 @@ public class JobApplicationService {
     private final UserRepository userRepository;
     private final CompanyRepository companyRepository;
     private final InterviewRepository interviewRepository;
+    private final JobPostingService jobPostingService;
 
     public JobApplicationResponse create(User actor, JobApplicationRequest request) {
+        User applicant = findUser(AccessPolicy.resolveTargetUser(actor, request.userId()));
         JobApplication application = JobApplication.builder()
-                .user(findUser(AccessPolicy.resolveTargetUser(actor, request.userId())))
-                .company(findCompany(request.companyId()))
-                .position(request.position())
-                .applicationStatus(request.status())
-                .appliedAt(request.appliedAt())
+                .user(applicant)
+                .applicationStatus(ApplicationStatus.APPLIED)
+                .appliedAt(request.appliedAt() != null ? request.appliedAt() : LocalDate.now())
                 .notes(request.notes())
                 .build();
+        applyTarget(application, request);
+        validatePosting(application);
 
         return JobApplicationResponse.from(jobApplicationRepository.save(application));
     }
 
+    /** Applicant (or admin) edits their own data; the status only changes through {@link #changeStatus}. */
     public JobApplicationResponse update(User actor, UUID id, JobApplicationRequest request) {
-        JobApplication application = findAccessible(actor, id);
-        if (request.userId() != null && !request.userId().equals(application.getUser().getId())) {
+        JobApplication application = findEntity(id);
+        AccessPolicy.requireAdminOr(actor, application.getUser().getId());
+        boolean userChanged = request.userId() != null && !request.userId().equals(application.getUser().getId());
+        if (userChanged) {
             AccessPolicy.requireAdminOr(actor);
             application.setUser(findUser(request.userId()));
         }
-        application.setCompany(findCompany(request.companyId()));
-        application.setPosition(request.position());
-        application.setApplicationStatus(request.status());
-        application.setAppliedAt(request.appliedAt());
+        UUID previousCompanyId = application.getCompany().getId();
+        UUID previousPostingId = postingId(application);
+        String previousPosition = application.getPosition();
+        applyTarget(application, request);
+        boolean targetChanged = !previousCompanyId.equals(application.getCompany().getId())
+                || !Objects.equals(previousPostingId, postingId(application))
+                || !previousPosition.equals(application.getPosition());
+        if (targetChanged) {
+            if (application.getApplicationStatus() != ApplicationStatus.APPLIED) {
+                throw new IllegalArgumentException("The target of an application can only change while it is APPLIED");
+            }
+        }
+        if (targetChanged || userChanged) {
+            validatePosting(application);
+        }
+        if (request.appliedAt() != null) {
+            application.setAppliedAt(request.appliedAt());
+        }
         application.setNotes(request.notes());
+        return JobApplicationResponse.from(application);
+    }
+
+    /** The company advances or rejects; the applicant may only withdraw. */
+    public JobApplicationResponse changeStatus(User actor, UUID id, ApplicationStatus next) {
+        JobApplication application = findAccessible(actor, id);
+        ApplicationStatus current = application.getApplicationStatus();
+        boolean admin = AccessPolicy.isAdmin(actor);
+        if (next == ApplicationStatus.WITHDRAWN) {
+            if (!admin && !actor.getId().equals(application.getUser().getId())) {
+                throw new SecurityException("Only the applicant can withdraw an application");
+            }
+            if (!current.applicantCanMoveTo(next)) {
+                throw new IllegalArgumentException("Invalid status transition: " + current + " -> " + next);
+            }
+        } else {
+            if (!admin && !actor.getId().equals(application.getCompany().getUser().getId())) {
+                throw new SecurityException("Only the company can change the application status");
+            }
+            if (!current.companyCanMoveTo(next)) {
+                throw new IllegalArgumentException("Invalid status transition: " + current + " -> " + next);
+            }
+        }
+        application.setApplicationStatus(next);
         return JobApplicationResponse.from(application);
     }
 
@@ -94,6 +141,13 @@ public class JobApplicationService {
         jobApplicationRepository.delete(application);
     }
 
+    /** Admin or the user that owns the target company. */
+    JobApplication findManageable(User actor, UUID id) {
+        JobApplication application = findEntity(id);
+        AccessPolicy.requireAdminOr(actor, application.getCompany().getUser().getId());
+        return application;
+    }
+
     /** Admin, the applicant, or the user that owns the target company. */
     JobApplication findAccessible(User actor, UUID id) {
         JobApplication application = findEntity(id);
@@ -106,6 +160,49 @@ public class JobApplicationService {
     private JobApplication findEntity(UUID id) {
         return jobApplicationRepository.findById(id)
                 .orElseThrow(() -> new ResourceNotFoundException("Job application not found: " + id));
+    }
+
+    /** A job posting defines company and position; otherwise both must be given explicitly. */
+    private void applyTarget(JobApplication application, JobApplicationRequest request) {
+        if (request.jobPostingId() != null) {
+            JobPosting posting = jobPostingService.findEntity(request.jobPostingId());
+            boolean samePosting = posting.getId().equals(postingId(application));
+            application.setJobPosting(posting);
+            application.setCompany(posting.getCompany());
+            if (StringUtils.hasText(request.position())) {
+                application.setPosition(request.position());
+            } else if (!samePosting) {
+                application.setPosition(posting.getTitle());
+            }
+            return;
+        }
+        if (request.companyId() == null || !StringUtils.hasText(request.position())) {
+            throw new IllegalArgumentException("Provide jobPostingId, or companyId and position");
+        }
+        application.setJobPosting(null);
+        application.setCompany(findCompany(request.companyId()));
+        application.setPosition(request.position());
+    }
+
+    private void validatePosting(JobApplication application) {
+        JobPosting posting = application.getJobPosting();
+        if (posting == null) {
+            return;
+        }
+        if (!posting.isActive()) {
+            throw new IllegalArgumentException("Job posting is no longer active: " + posting.getId());
+        }
+        boolean duplicate = application.getId() == null
+                ? jobApplicationRepository.existsByUserIdAndJobPostingId(application.getUser().getId(), posting.getId())
+                : jobApplicationRepository.existsByUserIdAndJobPostingIdAndIdNot(
+                        application.getUser().getId(), posting.getId(), application.getId());
+        if (duplicate) {
+            throw new IllegalArgumentException("User already applied to this job posting");
+        }
+    }
+
+    private static UUID postingId(JobApplication application) {
+        return application.getJobPosting() != null ? application.getJobPosting().getId() : null;
     }
 
     private User findUser(UUID id) {
