@@ -32,10 +32,7 @@ public class AnalyticsService {
         long totalChallenges = challengeRepository.count();
         long totalSubmissions = submissionRepository.count();
 
-        Double averageScore = evaluationRepository.findAll().stream()
-                .mapToDouble(e -> e.getFinalScore())
-                .average()
-                .orElse(0.0);
+        Double averageScore = evaluationRepository.findAverageCompletedScore().orElse(0.0);
 
         Map<String, Long> submissionsByDifficulty = new HashMap<>();
         for (Difficulty difficulty : Difficulty.values()) {

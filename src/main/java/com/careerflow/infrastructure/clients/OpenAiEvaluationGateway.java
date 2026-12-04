@@ -1,5 +1,7 @@
 package com.careerflow.infrastructure.clients;
 
+import org.springframework.util.StringUtils;
+import com.careerflow.application.exceptions.AiEvaluationUnavailableException;
 import com.careerflow.application.dto.StarEvaluationResponse;
 import com.careerflow.application.gateways.AiEvaluationGateway;
 import com.careerflow.domain.entities.Challenge;
@@ -33,6 +35,9 @@ public class OpenAiEvaluationGateway implements AiEvaluationGateway {
     @CircuitBreaker(name = "openai", fallbackMethod = "fallbackEvaluate")
     @Retry(name = "openai")
     public StarEvaluationResponse evaluate(Submission submission, Challenge challenge) {
+        if (!StringUtils.hasText(apiKey)) {
+            throw new AiEvaluationUnavailableException("OpenAI API key is not configured", null);
+        }
         String prompt = buildPrompt(submission, challenge);
 
         var request = new OpenAiClient.OpenAiRequest(
@@ -92,6 +97,11 @@ public class OpenAiEvaluationGateway implements AiEvaluationGateway {
             double actionScore = node.get("actionScore").asDouble();
             double resultScore = node.get("resultScore").asDouble();
             String feedback = node.get("feedback").asText();
+            for (double score : new double[]{situationScore, taskScore, actionScore, resultScore}) {
+                if (score < 0 || score > 10) {
+                    throw new IllegalArgumentException("Score out of range: " + score);
+                }
+            }
 
             double finalScore = (situationScore * 0.2) + (taskScore * 0.2)
                     + (actionScore * 0.3) + (resultScore * 0.3);
@@ -103,23 +113,17 @@ public class OpenAiEvaluationGateway implements AiEvaluationGateway {
                     feedback, null
             );
         } catch (Exception e) {
-            log.error("Failed to parse OpenAI response: {}", content, e);
-            return fallbackScore(submission);
+            log.warn("Failed to parse OpenAI response for submission {}", submission.getId());
+            throw new AiEvaluationUnavailableException("Invalid response from OpenAI", e);
         }
     }
 
     @SuppressWarnings("unused")
     private StarEvaluationResponse fallbackEvaluate(Submission submission, Challenge challenge, Throwable t) {
-        log.warn("OpenAI circuit breaker activated, using fallback evaluation", t);
-        return fallbackScore(submission);
-    }
-
-    private StarEvaluationResponse fallbackScore(Submission submission) {
-        return new StarEvaluationResponse(
-                null, submission.getId(),
-                5.0, 5.0, 5.0, 5.0, 5.0,
-                "Avaliação automática indisponível. Score padrão atribuído. A avaliação será reprocessada em breve.",
-                null
-        );
+        log.warn("OpenAI evaluation unavailable for submission {}: {}", submission.getId(), t.getMessage());
+        if (t instanceof AiEvaluationUnavailableException unavailable) {
+            throw unavailable;
+        }
+        throw new AiEvaluationUnavailableException("OpenAI evaluation unavailable", t);
     }
 }
