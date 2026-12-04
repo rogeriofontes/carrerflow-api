@@ -43,8 +43,9 @@ public class SubmissionController {
     }
 
     @GetMapping
-    @Operation(summary = "Get submission by ID")
-    public ResponseEntity<SubmissionResponse> findAll(Pageable pageable) {
+    @PreAuthorize("hasRole('ADMIN') or hasRole('INSTITUTION')")
+    @Operation(summary = "List submissions")
+    public ResponseEntity<Page<SubmissionResponse>> findAll(Pageable pageable) {
         return ResponseEntity.ok(submissionService.findAll(pageable));
     }
 

@@ -7,9 +7,9 @@ spring:
   application:
     name: careerflow-api
   datasource:
-    url: jdbc:postgresql://${DB_HOST:localhost}:${DB_PORT:5432}/${DB_NAME:careerflow}
+    url: jdbc:postgresql://${DB_HOST:localhost}:${DB_PORT:5454}/${DB_NAME:careerflow-db}
     username: ${DB_USER:careerflow}
-    password: ${DB_PASSWORD:careerflow}
+    password: ${DB_PASSWORD:careerflow@123}
     driver-class-name: org.postgresql.Driver
     hikari:
       maximum-pool-size: 20
@@ -30,6 +30,10 @@ spring:
     baseline-on-migrate: true
 
 careerflow:
+  admin:
+    email: ${ADMIN_EMAIL:}
+    password: ${ADMIN_PASSWORD:}
+    name: ${ADMIN_NAME:Administrador}
   jwt:
     secret: ${JWT_SECRET:Y2FyZWVyZmxvdy1zZWNyZXQta2V5LWZvci1kZXZlbG9wbWVudC1vbmx5LTEyMzQ1Njc4OQ==}
     expiration-ms: 86400000

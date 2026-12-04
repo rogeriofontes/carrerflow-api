@@ -4,9 +4,10 @@ import com.careerflow.application.dto.InterviewRequest;
 import com.careerflow.application.dto.InterviewResponse;
 import com.careerflow.application.services.InterviewService;
 import jakarta.validation.Valid;
+import com.careerflow.infrastructure.security.UserPrincipal;
 import lombok.RequiredArgsConstructor;
-import org.springframework.data.crossstore.ChangeSetPersister;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -29,32 +30,32 @@ public class InterviewController {
     private final InterviewService interviewService;
 
     @PostMapping
-    public ResponseEntity<InterviewResponse> create(@Valid @RequestBody InterviewRequest request,
+    public ResponseEntity<InterviewResponse> create(@AuthenticationPrincipal UserPrincipal principal, @Valid @RequestBody InterviewRequest request,
                                                     UriComponentsBuilder uriBuilder) {
-        InterviewResponse response = interviewService.create(request);
+        InterviewResponse response = interviewService.create(principal.user(), request);
         return ResponseEntity
-                .created(uriBuilder.path("/api/interviews/{id}").buildAndExpand(response.id()).toUri())
+                .created(uriBuilder.path("/interviews/{id}").buildAndExpand(response.id()).toUri())
                 .body(response);
     }
 
     @GetMapping
-    public List<InterviewResponse> findAll(@RequestParam(required = false) UUID jobApplicationId) {
-        return interviewService.findAll(jobApplicationId);
+    public List<InterviewResponse> findAll(@AuthenticationPrincipal UserPrincipal principal, @RequestParam(required = false) UUID jobApplicationId) {
+        return interviewService.findAll(principal.user(), jobApplicationId);
     }
 
     @GetMapping("/{id}")
-    public InterviewResponse findById(@PathVariable UUID id) throws ChangeSetPersister.NotFoundException {
-        return interviewService.findById(id);
+    public InterviewResponse findById(@AuthenticationPrincipal UserPrincipal principal, @PathVariable UUID id) {
+        return interviewService.findById(principal.user(), id);
     }
 
     @PutMapping("/{id}")
-    public InterviewResponse update(@PathVariable UUID id, @Valid @RequestBody InterviewRequest request) throws ChangeSetPersister.NotFoundException {
-        return interviewService.update(id, request);
+    public InterviewResponse update(@AuthenticationPrincipal UserPrincipal principal, @PathVariable UUID id, @Valid @RequestBody InterviewRequest request) {
+        return interviewService.update(principal.user(), id, request);
     }
 
     @DeleteMapping("/{id}")
-    public ResponseEntity<Void> delete(@PathVariable UUID id) throws ChangeSetPersister.NotFoundException {
-        interviewService.delete(id);
+    public ResponseEntity<Void> delete(@AuthenticationPrincipal UserPrincipal principal, @PathVariable UUID id) {
+        interviewService.delete(principal.user(), id);
         return ResponseEntity.noContent().build();
     }
 }

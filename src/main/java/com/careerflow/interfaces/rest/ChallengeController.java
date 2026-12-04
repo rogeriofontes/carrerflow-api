@@ -35,7 +35,7 @@ public class ChallengeController {
             @AuthenticationPrincipal UserPrincipal principal,
             @Valid @RequestBody ChallengeRequest request) {
         return ResponseEntity.status(HttpStatus.CREATED)
-                .body(challengeService.create(request));
+                .body(challengeService.create(principal.user(), request));
     }
 
     @GetMapping
@@ -67,8 +67,8 @@ public class ChallengeController {
     @DeleteMapping("/{id}")
     @PreAuthorize("hasRole('COMPANY') or hasRole('ADMIN')")
     @Operation(summary = "Deactivate a challenge")
-    public ResponseEntity<Void> deactivate(@PathVariable UUID id) {
-        challengeService.deactivate(id);
+    public ResponseEntity<Void> deactivate(@AuthenticationPrincipal UserPrincipal principal, @PathVariable UUID id) {
+        challengeService.deactivate(principal.user(), id);
         return ResponseEntity.noContent().build();
     }
 }

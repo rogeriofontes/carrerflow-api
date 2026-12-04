@@ -97,7 +97,7 @@ docker compose logs -f api
 
 ```bash
 # Health check
-curl http://localhost:8080/api/v1/actuator/health
+curl http://localhost:8787/api/v1/actuator/health
 
 # Resposta esperada:
 # {"status":"UP"}
@@ -107,11 +107,11 @@ curl http://localhost:8080/api/v1/actuator/health
 
 | Serviço | URL |
 |---|---|
-| API Base | http://localhost:8080/api/v1 |
-| Swagger UI | http://localhost:8080/api/v1/swagger-ui.html |
-| API Docs (JSON) | http://localhost:8080/api/v1/api-docs |
-| Actuator Health | http://localhost:8080/api/v1/actuator/health |
-| PostgreSQL | localhost:5432 (user: careerflow / pass: careerflow) |
+| API Base | http://localhost:8787/api/v1 |
+| Swagger UI | http://localhost:8787/api/v1/swagger-ui.html |
+| API Docs (JSON) | http://localhost:8787/api/v1/api-docs |
+| Actuator Health | http://localhost:8787/api/v1/actuator/health |
+| PostgreSQL | localhost:5454 (db: careerflow-db / user: careerflow / pass: careerflow@123) |
 
 ### Parar os serviços
 
@@ -159,7 +159,7 @@ mvn spring-boot:run
 Ou com variáveis de ambiente:
 
 ```bash
-DB_HOST=localhost DB_PORT=5432 mvn spring-boot:run
+DB_HOST=localhost DB_PORT=5454 mvn spring-boot:run
 ```
 
 ### 3.5. Gerar o JAR e executar
@@ -248,7 +248,7 @@ SELECT id, title, difficulty FROM challenges;
 | Variável | Padrão | Obrigatória | Descrição |
 |---|---|---|---|
 | `DB_HOST` | `localhost` | Não | Host do PostgreSQL |
-| `DB_PORT` | `5432` | Não | Porta do PostgreSQL |
+| `DB_PORT` | `5454` | Não | Porta do PostgreSQL |
 | `DB_NAME` | `careerflow` | Não | Nome do banco |
 | `DB_USER` | `careerflow` | Não | Usuário do banco |
 | `DB_PASSWORD` | `careerflow` | Não | Senha do banco |
@@ -339,8 +339,8 @@ mvn surefire-report:report
 
 Após iniciar a aplicação, acesse:
 
-- **Swagger UI:** http://localhost:8080/api/v1/swagger-ui.html
-- **OpenAPI JSON:** http://localhost:8080/api/v1/api-docs
+- **Swagger UI:** http://localhost:8787/api/v1/swagger-ui.html
+- **OpenAPI JSON:** http://localhost:8787/api/v1/api-docs
 
 ### Autenticação no Swagger
 
@@ -392,7 +392,7 @@ Se a OpenAI estiver indisponível:
 
 ```bash
 # 1. Login como admin
-TOKEN=$(curl -s -X POST http://localhost:8080/api/v1/auth/login \
+TOKEN=$(curl -s -X POST http://localhost:8787/api/v1/auth/login \
   -H "Content-Type: application/json" \
   -d '{"email":"admin@careerflow.com","password":"admin123!"}' \
   | python3 -c "import sys,json; print(json.load(sys.stdin)['accessToken'])")
@@ -400,15 +400,15 @@ TOKEN=$(curl -s -X POST http://localhost:8080/api/v1/auth/login \
 echo "Token: $TOKEN"
 
 # 2. Listar desafios (público)
-curl -s http://localhost:8080/api/v1/challenges | python3 -m json.tool
+curl -s http://localhost:8787/api/v1/challenges | python3 -m json.tool
 
 # 3. Ver dashboard (requer ADMIN)
 curl -s -H "Authorization: Bearer $TOKEN" \
-  http://localhost:8080/api/v1/analytics/dashboard | python3 -m json.tool
+  http://localhost:8787/api/v1/analytics/dashboard | python3 -m json.tool
 
 # 4. Buscar usuário atual
 curl -s -H "Authorization: Bearer $TOKEN" \
-  http://localhost:8080/api/v1/users/me | python3 -m json.tool
+  http://localhost:8787/api/v1/users/me | python3 -m json.tool
 ```
 
 ### Via Postman
@@ -422,14 +422,14 @@ curl -s -H "Authorization: Bearer $TOKEN" \
 
 ```bash
 # 1. Login como estudante
-curl -s -X POST http://localhost:8080/api/v1/auth/login \
+curl -s -X POST http://localhost:8787/api/v1/auth/login \
   -H "Content-Type: application/json" \
   -d '{"email":"maria@student.com","password":"admin123!"}' > /tmp/login.json
 
 STUDENT_TOKEN=$(python3 -c "import json; print(json.load(open('/tmp/login.json'))['accessToken'])")
 
 # 2. Submeter resposta STAR
-curl -s -X POST http://localhost:8080/api/v1/submissions \
+curl -s -X POST http://localhost:8787/api/v1/submissions \
   -H "Content-Type: application/json" \
   -H "Authorization: Bearer $STUDENT_TOKEN" \
   -d '{
@@ -441,13 +441,13 @@ curl -s -X POST http://localhost:8080/api/v1/submissions \
   }' | python3 -m json.tool
 
 # 3. Login como empresa e buscar matching
-curl -s -X POST http://localhost:8080/api/v1/auth/login \
+curl -s -X POST http://localhost:8787/api/v1/auth/login \
   -H "Content-Type: application/json" \
   -d '{"email":"rh@techcorp.com","password":"admin123!"}' > /tmp/company.json
 
 COMPANY_TOKEN=$(python3 -c "import json; print(json.load(open('/tmp/company.json'))['accessToken'])")
 
-curl -s -X POST http://localhost:8080/api/v1/matching/search \
+curl -s -X POST http://localhost:8787/api/v1/matching/search \
   -H "Content-Type: application/json" \
   -H "Authorization: Bearer $COMPANY_TOKEN" \
   -d '{"skills": ["Java", "Spring Boot"], "minScore": 0.0}' | python3 -m json.tool
@@ -580,13 +580,6 @@ careerflow-api/
 
 ---
 
-## Usuários Seed para Testes
+## Administrador (root)
 
-| Email | Senha | Role | Perfil |
-|---|---|---|---|
-| admin@careerflow.com | admin123! | ADMIN | — |
-| maria@student.com | admin123! | STUDENT | Eng. Software, Universidade XYZ |
-| rh@techcorp.com | admin123! | COMPANY | TechCorp Solutions, Technology |
-| coord@unixyz.edu.br | admin123! | INSTITUTION | — |
-
-> **Nota:** Todas as senhas seed usam o mesmo hash BCrypt para simplificar o desenvolvimento. Em produção, cada usuário terá sua própria senha.
+Não há usuários seed. Defina `ADMIN_EMAIL` e `ADMIN_PASSWORD` ao subir a API para criar o primeiro admin; os demais perfis se cadastram via `/auth/register` (`STUDENT` ou `COMPANY`). Veja o README.

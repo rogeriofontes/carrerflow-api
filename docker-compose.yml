@@ -24,12 +24,14 @@ services:
   #      condition: service_healthy
   #  environment:
   #    DB_HOST: postgres
-  #    DB_PORT: 5454
+  #    DB_PORT: 5432
   #    DB_NAME: careerflow-db
   #    DB_USER: careerflow
   #    DB_PASSWORD: careerflow@123
   #    JWT_SECRET: Y2FyZWVyZmxvdy1zZWNyZXQta2V5LWZvci1kZXZlbG9wbWVudC1vbmx5LTEyMzQ1Njc4OQ==
   #    OPENAI_API_KEY: ${OPENAI_API_KEY:-}
+  #    ADMIN_EMAIL: ${ADMIN_EMAIL:-}
+  #    ADMIN_PASSWORD: ${ADMIN_PASSWORD:-}
   #  ports:
   #    - "8787:8787"
   #  restart: unless-stopped

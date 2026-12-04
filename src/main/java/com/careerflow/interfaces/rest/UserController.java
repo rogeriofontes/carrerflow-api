@@ -1,9 +1,11 @@
 package com.careerflow.interfaces.rest;
 
+import com.careerflow.application.dto.UpdateRoleRequest;
 import com.careerflow.application.dto.UserResponse;
 import com.careerflow.application.services.UserService;
 import com.careerflow.infrastructure.security.UserPrincipal;
 import io.swagger.v3.oas.annotations.Operation;
+import jakarta.validation.Valid;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
@@ -41,6 +43,14 @@ public class UserController {
     @Operation(summary = "Get user by ID (Admin only)")
     public ResponseEntity<UserResponse> findById(@PathVariable UUID id) {
         return ResponseEntity.ok(userService.findById(id));
+    }
+
+    @PatchMapping("/{id}/role")
+    @PreAuthorize("hasRole('ADMIN')")
+    @Operation(summary = "Change user role (Admin only)")
+    public ResponseEntity<UserResponse> changeRole(@PathVariable UUID id,
+                                                   @Valid @RequestBody UpdateRoleRequest request) {
+        return ResponseEntity.ok(userService.changeRole(id, request.role()));
     }
 
     @DeleteMapping("/{id}")

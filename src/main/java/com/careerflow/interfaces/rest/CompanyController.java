@@ -44,7 +44,7 @@ public class CompanyController {
             @PathVariable UUID id,
             @Valid @RequestBody CompanyRequest request) {
 
-        return ResponseEntity.ok(companyService.update(principal.user().getId(), request));
+        return ResponseEntity.ok(companyService.updateById(principal.user(), id, request));
     }
 
     @GetMapping("/me")

@@ -1,7 +1,9 @@
 package com.careerflow.application.services;
 
 import com.careerflow.application.dto.UserResponse;
+import com.careerflow.application.exceptions.ResourceNotFoundException;
 import com.careerflow.domain.entities.User;
+import com.careerflow.domain.valueobjects.Role;
 import com.careerflow.domain.repositories.UserRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
@@ -25,23 +27,39 @@ public class UserService {
     @Transactional(readOnly = true)
     public UserResponse findById(UUID id) {
         User user = userRepository.findById(id)
-                .orElseThrow(() -> new IllegalArgumentException("User not found: " + id));
+                .orElseThrow(() -> new ResourceNotFoundException("User not found: " + id));
         return toResponse(user);
     }
 
     @Transactional(readOnly = true)
     public UserResponse findByEmail(String email) {
         User user = userRepository.findByEmail(email)
-                .orElseThrow(() -> new IllegalArgumentException("User not found: " + email));
+                .orElseThrow(() -> new ResourceNotFoundException("User not found: " + email));
         return toResponse(user);
     }
 
     @Transactional
     public void deactivate(UUID id) {
         User user = userRepository.findById(id)
-                .orElseThrow(() -> new IllegalArgumentException("User not found: " + id));
+                .orElseThrow(() -> new ResourceNotFoundException("User not found: " + id));
+        if (user.getRole() == Role.ADMIN && user.isActive()
+                && userRepository.countByRoleAndActiveTrue(Role.ADMIN) <= 1) {
+            throw new IllegalArgumentException("Cannot deactivate the last active admin");
+        }
         user.setActive(false);
         userRepository.save(user);
+    }
+
+    @Transactional
+    public UserResponse changeRole(UUID id, Role role) {
+        User user = userRepository.findById(id)
+                .orElseThrow(() -> new ResourceNotFoundException("User not found: " + id));
+        if (user.getRole() == Role.ADMIN && role != Role.ADMIN && user.isActive()
+                && userRepository.countByRoleAndActiveTrue(Role.ADMIN) <= 1) {
+            throw new IllegalArgumentException("Cannot remove the last active admin");
+        }
+        user.setRole(role);
+        return toResponse(userRepository.save(user));
     }
 
     private UserResponse toResponse(User user) {

@@ -1,9 +1,11 @@
 package com.careerflow.application.services;
 
+import com.careerflow.application.exceptions.ResourceNotFoundException;
 import com.careerflow.application.dto.ChallengeRequest;
 import com.careerflow.application.dto.ChallengeResponse;
 import com.careerflow.domain.entities.Challenge;
 import com.careerflow.domain.entities.Company;
+import com.careerflow.domain.entities.User;
 import com.careerflow.domain.repositories.ChallengeRepository;
 import com.careerflow.domain.repositories.CompanyRepository;
 import com.careerflow.domain.valueobjects.Difficulty;
@@ -26,10 +28,11 @@ public class ChallengeService {
     private final CompanyRepository companyRepository;
 
     @Transactional
-    public ChallengeResponse create(ChallengeRequest request) {
+    public ChallengeResponse create(User actor, ChallengeRequest request) {
         UUID companyId = request.companyId();
         Company company = companyRepository.findById(companyId)
-                .orElseThrow(() -> new IllegalArgumentException("Company not found for user: " + companyId));
+                .orElseThrow(() -> new ResourceNotFoundException("Company not found: " + companyId));
+        AccessPolicy.requireAdminOr(actor, company.getUser().getId());
 
         Challenge challenge = Challenge.builder()
                 .title(request.title())
@@ -47,7 +50,7 @@ public class ChallengeService {
     @Transactional(readOnly = true)
     public ChallengeResponse findById(UUID id) {
         Challenge challenge = challengeRepository.findById(id)
-                .orElseThrow(() -> new IllegalArgumentException("Challenge not found: " + id));
+                .orElseThrow(() -> new ResourceNotFoundException("Challenge not found: " + id));
         return toResponse(challenge);
     }
 
@@ -72,9 +75,11 @@ public class ChallengeService {
     }
 
     @Transactional
-    public void deactivate(UUID id) {
+    public void deactivate(User actor, UUID id) {
         Challenge challenge = challengeRepository.findById(id)
-                .orElseThrow(() -> new IllegalArgumentException("Challenge not found: " + id));
+                .orElseThrow(() -> new ResourceNotFoundException("Challenge not found: " + id));
+        AccessPolicy.requireAdminOr(actor,
+                challenge.getCompany() != null ? challenge.getCompany().getUser().getId() : null);
         challenge.setActive(false);
         challengeRepository.save(challenge);
     }

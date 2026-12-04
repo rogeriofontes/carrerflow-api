@@ -5,9 +5,10 @@ import com.careerflow.application.dto.JobApplicationResponse;
 import com.careerflow.application.services.JobApplicationService;
 import com.careerflow.domain.entities.ApplicationStatus;
 import jakarta.validation.Valid;
+import com.careerflow.infrastructure.security.UserPrincipal;
 import lombok.RequiredArgsConstructor;
-import org.springframework.data.crossstore.ChangeSetPersister;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -30,34 +31,34 @@ public class JobApplicationController {
     private final JobApplicationService jobApplicationService;
 
     @PostMapping
-    public ResponseEntity<JobApplicationResponse> create(@Valid @RequestBody JobApplicationRequest request,
+    public ResponseEntity<JobApplicationResponse> create(@AuthenticationPrincipal UserPrincipal principal, @Valid @RequestBody JobApplicationRequest request,
                                                          UriComponentsBuilder uriBuilder) {
-        JobApplicationResponse response = jobApplicationService.create(request);
+        JobApplicationResponse response = jobApplicationService.create(principal.user(), request);
         return ResponseEntity
-                .created(uriBuilder.path("/api/job-applications/{id}").buildAndExpand(response.id()).toUri())
+                .created(uriBuilder.path("/job-applications/{id}").buildAndExpand(response.id()).toUri())
                 .body(response);
     }
 
     @GetMapping
-    public List<JobApplicationResponse> findAll(@RequestParam(required = false) UUID userId,
+    public List<JobApplicationResponse> findAll(@AuthenticationPrincipal UserPrincipal principal, @RequestParam(required = false) UUID userId,
                                                 @RequestParam(required = false) ApplicationStatus status) {
-        return jobApplicationService.findAll(userId, status);
+        return jobApplicationService.findAll(principal.user(), userId, status);
     }
 
     @GetMapping("/{id}")
-    public JobApplicationResponse findById(@PathVariable UUID id) throws ChangeSetPersister.NotFoundException {
-        return jobApplicationService.findById(id);
+    public JobApplicationResponse findById(@AuthenticationPrincipal UserPrincipal principal, @PathVariable UUID id) {
+        return jobApplicationService.findById(principal.user(), id);
     }
 
     @PutMapping("/{id}")
-    public JobApplicationResponse update(@PathVariable UUID id,
-                                         @Valid @RequestBody JobApplicationRequest request) throws ChangeSetPersister.NotFoundException {
-        return jobApplicationService.update(id, request);
+    public JobApplicationResponse update(@AuthenticationPrincipal UserPrincipal principal, @PathVariable UUID id,
+                                         @Valid @RequestBody JobApplicationRequest request) {
+        return jobApplicationService.update(principal.user(), id, request);
     }
 
     @DeleteMapping("/{id}")
-    public ResponseEntity<Void> delete(@PathVariable UUID id) throws ChangeSetPersister.NotFoundException {
-        jobApplicationService.delete(id);
+    public ResponseEntity<Void> delete(@AuthenticationPrincipal UserPrincipal principal, @PathVariable UUID id) {
+        jobApplicationService.delete(principal.user(), id);
         return ResponseEntity.noContent().build();
     }
 }
