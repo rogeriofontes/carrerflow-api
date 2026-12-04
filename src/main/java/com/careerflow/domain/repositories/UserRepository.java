@@ -3,6 +3,9 @@ package com.careerflow.domain.repositories;
 import com.careerflow.domain.entities.User;
 import com.careerflow.domain.valueobjects.Role;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Modifying;
+import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 
 import java.util.Optional;
@@ -18,4 +21,9 @@ public interface UserRepository extends JpaRepository<User, UUID> {
     boolean existsByRole(Role role);
 
     long countByRoleAndActiveTrue(Role role);
+
+    /** Atomic so concurrent changes never reuse a token version or overwrite other columns. */
+    @Modifying(clearAutomatically = true, flushAutomatically = true)
+    @Query("UPDATE User u SET u.password = :password, u.tokenVersion = u.tokenVersion + 1 WHERE u.id = :id")
+    int updatePasswordAndRevokeTokens(@Param("id") UUID id, @Param("password") String encodedPassword);
 }
