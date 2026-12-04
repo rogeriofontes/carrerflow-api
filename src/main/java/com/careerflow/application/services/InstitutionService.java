@@ -6,7 +6,6 @@ import com.careerflow.application.dto.StudentProfileResponse;
 import com.careerflow.application.exceptions.ResourceNotFoundException;
 import com.careerflow.domain.entities.Institution;
 import com.careerflow.domain.valueobjects.Role;
-import com.careerflow.domain.entities.StudentProfile;
 import com.careerflow.domain.entities.User;
 import com.careerflow.domain.repositories.InstitutionRepository;
 import com.careerflow.domain.repositories.StudentProfileRepository;
@@ -105,13 +104,9 @@ public class InstitutionService {
     public void removeStudent(User actor, UUID id, UUID studentProfileId) {
         Institution institution = requireById(id);
         AccessPolicy.requireAdminOr(actor, institution.getUser().getId());
-        StudentProfile profile = studentProfileRepository.findById(studentProfileId)
-                .filter(p -> p.getLinkedInstitution() != null
-                        && Objects.equals(p.getLinkedInstitution().getId(), institution.getId()))
-                .orElseThrow(() -> new ResourceNotFoundException(
-                        "Student " + studentProfileId + " is not linked to institution " + id));
-        profile.setLinkedInstitution(null);
-        studentProfileRepository.save(profile);
+        if (studentProfileRepository.unlinkFromInstitution(studentProfileId, institution.getId()) == 0) {
+            throw new ResourceNotFoundException("Student " + studentProfileId + " is not linked to institution " + id);
+        }
     }
 
     /** Admin only: students are unlinked, their profiles are kept. */

@@ -2,6 +2,7 @@ package com.careerflow.domain.entities;
 
 import com.careerflow.domain.entities.base.BaseEntity;
 import jakarta.persistence.*;
+import org.hibernate.annotations.DynamicUpdate;
 import lombok.*;
 
 import java.util.ArrayList;
@@ -10,6 +11,7 @@ import java.util.List;
 @EqualsAndHashCode(callSuper = true)
 @Entity
 @Table(name = "student_profiles")
+@DynamicUpdate
 @Data
 @NoArgsConstructor
 @AllArgsConstructor

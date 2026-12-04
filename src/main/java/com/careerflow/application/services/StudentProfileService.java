@@ -90,16 +90,21 @@ public class StudentProfileService {
                 .orElseThrow(() -> new ResourceNotFoundException("Student profile not found for user: " + userId));
         Institution institution = institutionRepository.findByInviteCode(inviteCode.trim().toUpperCase())
                 .orElseThrow(() -> new ResourceNotFoundException("Invalid invite code"));
-        profile.setLinkedInstitution(institution);
-        return toResponse(studentProfileRepository.save(profile));
+        studentProfileRepository.setLinkedInstitution(profile.getId(), institution);
+        return toResponse(reload(profile.getId()));
     }
 
     @Transactional
     public StudentProfileResponse leaveInstitution(UUID userId) {
         StudentProfile profile = studentProfileRepository.findByUserId(userId)
                 .orElseThrow(() -> new ResourceNotFoundException("Student profile not found for user: " + userId));
-        profile.setLinkedInstitution(null);
-        return toResponse(studentProfileRepository.save(profile));
+        studentProfileRepository.setLinkedInstitution(profile.getId(), null);
+        return toResponse(reload(profile.getId()));
+    }
+
+    private StudentProfile reload(UUID id) {
+        return studentProfileRepository.findById(id)
+                .orElseThrow(() -> new ResourceNotFoundException("Student profile not found: " + id));
     }
 
     private static boolean isLinkedTo(StudentProfile profile, User institutionUser) {
@@ -143,11 +148,9 @@ public class StudentProfileService {
 
     @Transactional
     public void updateScore(UUID studentId, Double score, int challengesCompleted) {
-        StudentProfile profile = studentProfileRepository.findById(studentId)
-                .orElseThrow(() -> new ResourceNotFoundException("Student profile not found: " + studentId));
-        profile.setOverallScore(score);
-        profile.setChallengesCompleted(challengesCompleted);
-        studentProfileRepository.save(profile);
+        if (studentProfileRepository.updateScore(studentId, score, challengesCompleted) == 0) {
+            throw new ResourceNotFoundException("Student profile not found: " + studentId);
+        }
     }
 
     private StudentProfileResponse toResponse(StudentProfile profile) {
