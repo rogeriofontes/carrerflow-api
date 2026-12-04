@@ -134,8 +134,10 @@ public class InstitutionService {
                 .orElseThrow(() -> new ResourceNotFoundException("Institution not found: " + id));
     }
 
+    /** The owner only while it still holds the INSTITUTION role (a demoted account loses access). */
     private static boolean canManage(User actor, Institution institution) {
-        return AccessPolicy.isAdminOr(actor, institution.getUser().getId());
+        return AccessPolicy.isAdmin(actor)
+                || (actor.getRole() == Role.INSTITUTION && Objects.equals(actor.getId(), institution.getUser().getId()));
     }
 
     private String newInviteCode() {
