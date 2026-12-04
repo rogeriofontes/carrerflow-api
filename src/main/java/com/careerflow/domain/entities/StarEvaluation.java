@@ -47,6 +47,10 @@ public class StarEvaluation extends BaseEntity {
     @Builder.Default
     private int attempts = 0;
 
+    /** A slow AI call that graded an older revision must not overwrite a newer edit (optimistic lock). */
+    @Version
+    private Long version;
+
     @Column(name = "evaluated_at")
     @CreationTimestamp
     private LocalDateTime evaluatedAt;

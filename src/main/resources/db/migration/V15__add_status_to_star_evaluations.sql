@@ -1,5 +1,6 @@
 ALTER TABLE star_evaluations ADD COLUMN evaluation_status VARCHAR(20) NOT NULL DEFAULT 'COMPLETED';
 ALTER TABLE star_evaluations ADD COLUMN attempts INTEGER NOT NULL DEFAULT 1;
+ALTER TABLE star_evaluations ADD COLUMN version BIGINT NOT NULL DEFAULT 0;
 ALTER TABLE star_evaluations ALTER COLUMN situation_score DROP NOT NULL;
 ALTER TABLE star_evaluations ALTER COLUMN task_score DROP NOT NULL;
 ALTER TABLE star_evaluations ALTER COLUMN action_score DROP NOT NULL;
