@@ -16,6 +16,7 @@ services:
       timeout: 5s
       retries: 5
 
+  # Development only: default secrets/admin are public, so the API is published on localhost only.
   api:
     build: .
     container_name: careerflow-api
@@ -32,9 +33,10 @@ services:
       OPENAI_API_KEY: ${OPENAI_API_KEY:-}
       ADMIN_EMAIL: ${ADMIN_EMAIL:-admin@careerflow.com}
       ADMIN_PASSWORD: ${ADMIN_PASSWORD:-admin123!}
+      AUTH_RATE_LIMIT: ${AUTH_RATE_LIMIT:-20}
       CORS_ALLOWED_ORIGINS: ${CORS_ALLOWED_ORIGINS:-http://localhost:3000,http://localhost:5173}
     ports:
-      - "8787:8787"
+      - "127.0.0.1:8787:8787"
     restart: unless-stopped
 
 volumes:
