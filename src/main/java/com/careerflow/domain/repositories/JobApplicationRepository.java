@@ -18,4 +18,6 @@ public interface JobApplicationRepository extends JpaRepository<JobApplication, 
     List<JobApplication> findByCompanyIdAndApplicationStatus(UUID companyId, ApplicationStatus status);
 
     List<JobApplication> findByApplicationStatus(ApplicationStatus status);
+
+    boolean existsByUserIdAndJobPostingId(UUID userId, UUID jobPostingId);
 }

@@ -30,3 +30,26 @@ Authorization: Bearer {{admin_token}}
 ### 5. Tentar acessar sem token (deve retornar 401)
 ### -------------------------------------------------------
 GET {{base_url}}/users/me
+
+### -------------------------------------------------------
+### 6. Editar o próprio nome
+### -------------------------------------------------------
+PUT {{base_url}}/users/me
+Authorization: Bearer {{student_token}}
+Content-Type: application/json
+
+{
+  "name": "Maria Silva Santos"
+}
+
+### -------------------------------------------------------
+### 7. Trocar a própria senha (204)
+### -------------------------------------------------------
+PATCH {{base_url}}/users/me/password
+Authorization: Bearer {{student_token}}
+Content-Type: application/json
+
+{
+  "currentPassword": "{{student_password}}",
+  "newPassword": "novaSenha123"
+}

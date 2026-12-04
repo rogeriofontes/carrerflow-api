@@ -1,0 +1,21 @@
+package com.careerflow.domain.repositories;
+
+import com.careerflow.domain.entities.JobPosting;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.query.Param;
+
+import java.util.List;
+import java.util.UUID;
+
+public interface JobPostingRepository extends JpaRepository<JobPosting, UUID> {
+
+    Page<JobPosting> findByActiveTrue(Pageable pageable);
+
+    Page<JobPosting> findByCompanyIdAndActiveTrue(UUID companyId, Pageable pageable);
+
+    @Query("SELECT DISTINCT j FROM JobPosting j JOIN j.skills s WHERE s IN :skills AND j.active = true")
+    Page<JobPosting> findBySkillsAndActive(@Param("skills") List<String> skills, Pageable pageable);
+}

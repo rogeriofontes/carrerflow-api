@@ -77,7 +77,22 @@ GET {{base_url}}/challenges/skills?skills=Java,Spring Boot&page=0&size=20
 GET {{base_url}}/challenges/{{challenge_id}}
 
 ### -------------------------------------------------------
-### 8. Desativar desafio (COMPANY ou ADMIN)
+### 8. Editar desafio (empresa dona ou ADMIN)
+### -------------------------------------------------------
+PUT {{base_url}}/challenges/{{challenge_id}}
+Authorization: Bearer {{company_token}}
+Content-Type: application/json
+
+{
+  "title": "API REST com Spring Boot (v2)",
+  "description": "Crie uma API REST com autenticação JWT e testes.",
+  "difficulty": "HARD",
+  "skills": ["Java", "Spring Boot", "JUnit"],
+  "companyId": "{{company_id}}"
+}
+
+### -------------------------------------------------------
+### 9. Desativar desafio (COMPANY ou ADMIN)
 ### -------------------------------------------------------
 DELETE {{base_url}}/challenges/{{challenge_id}}
 Authorization: Bearer {{company_token}}

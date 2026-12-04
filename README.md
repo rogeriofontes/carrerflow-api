@@ -85,11 +85,19 @@ mvn test
 | POST | `/auth/register` | Registrar usuário | Público |
 | POST | `/auth/login` | Login | Público |
 | GET | `/users/me` | Perfil do usuário atual | Autenticado |
+| PUT | `/users/me` | Editar o próprio nome | Autenticado |
+| PATCH | `/users/me/password` | Trocar a própria senha | Autenticado |
 | POST | `/students` | Criar perfil de estudante | STUDENT |
+| DELETE | `/students/me` | Excluir o próprio perfil (e submissões) | STUDENT |
 | POST | `/companies` | Criar perfil de empresa | COMPANY |
 | GET | `/challenges` | Listar desafios | Público |
 | POST | `/challenges` | Criar desafio | COMPANY/ADMIN |
+| PUT | `/challenges/{id}` | Editar desafio | Empresa dona/ADMIN |
+| GET | `/job-postings` | Listar vagas ativas (`companyId`, `skills`) | Público |
+| POST/PUT/DELETE | `/job-postings[/{id}]` | Criar, editar e desativar vaga | Empresa dona/ADMIN |
+| POST | `/job-applications` | Candidatar-se (`jobPostingId`, ou `companyId` + `position`) | Autenticado |
 | POST | `/submissions` | Submeter resposta STAR | STUDENT |
+| PUT/DELETE | `/submissions/{id}` | Editar (reavalia) ou excluir submissão | Dono/ADMIN |
 | GET | `/evaluations/submission/{id}` | Ver avaliação | Autenticado |
 | GET | `/analytics/dashboard` | Dashboard | ADMIN/INSTITUTION |
 | POST | `/matching/search` | Buscar estudantes | COMPANY/ADMIN |

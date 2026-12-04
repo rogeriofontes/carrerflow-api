@@ -62,3 +62,25 @@ Authorization: Bearer {{student_token}}
 ### -------------------------------------------------------
 GET {{base_url}}/submissions/challenge/10000000-0000-0000-0000-000000000001?page=0&size=20
 Authorization: Bearer {{admin_token}}
+
+### -------------------------------------------------------
+### 6. Editar submissão (reavalia automaticamente)
+### -------------------------------------------------------
+PUT {{base_url}}/submissions/{{submission_id}}
+Authorization: Bearer {{student_token}}
+Content-Type: application/json
+
+{
+  "challengeId": "{{challenge_id}}",
+  "situation": "Situação revisada",
+  "task": "Tarefa revisada",
+  "action": "Ação revisada",
+  "result": "Resultado revisado",
+  "githubUrl": "https://github.com/maria/api-rest"
+}
+
+### -------------------------------------------------------
+### 7. Excluir submissão (dono ou ADMIN; recalcula a nota)
+### -------------------------------------------------------
+DELETE {{base_url}}/submissions/{{submission_id}}
+Authorization: Bearer {{student_token}}

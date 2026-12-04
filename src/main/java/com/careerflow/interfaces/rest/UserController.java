@@ -1,6 +1,8 @@
 package com.careerflow.interfaces.rest;
 
+import com.careerflow.application.dto.ChangePasswordRequest;
 import com.careerflow.application.dto.UpdateRoleRequest;
+import com.careerflow.application.dto.UpdateUserRequest;
 import com.careerflow.application.dto.UserResponse;
 import com.careerflow.application.services.UserService;
 import com.careerflow.infrastructure.security.UserPrincipal;
@@ -36,6 +38,21 @@ public class UserController {
     @Operation(summary = "Get current user profile")
     public ResponseEntity<UserResponse> getCurrentUser(@AuthenticationPrincipal UserPrincipal principal) {
         return ResponseEntity.ok(userService.findByEmail(principal.getUsername()));
+    }
+
+    @PutMapping("/me")
+    @Operation(summary = "Update current user name")
+    public ResponseEntity<UserResponse> updateCurrentUser(@AuthenticationPrincipal UserPrincipal principal,
+                                                          @Valid @RequestBody UpdateUserRequest request) {
+        return ResponseEntity.ok(userService.updateProfile(principal.user().getId(), request.name()));
+    }
+
+    @PatchMapping("/me/password")
+    @Operation(summary = "Change current user password")
+    public ResponseEntity<Void> changePassword(@AuthenticationPrincipal UserPrincipal principal,
+                                               @Valid @RequestBody ChangePasswordRequest request) {
+        userService.changePassword(principal.user().getId(), request.currentPassword(), request.newPassword());
+        return ResponseEntity.noContent().build();
     }
 
     @GetMapping("/{id}")
