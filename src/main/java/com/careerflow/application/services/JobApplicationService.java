@@ -52,7 +52,8 @@ public class JobApplicationService {
     public JobApplicationResponse update(User actor, UUID id, JobApplicationRequest request) {
         JobApplication application = findEntity(id);
         AccessPolicy.requireAdminOr(actor, application.getUser().getId());
-        if (request.userId() != null && !request.userId().equals(application.getUser().getId())) {
+        boolean userChanged = request.userId() != null && !request.userId().equals(application.getUser().getId());
+        if (userChanged) {
             AccessPolicy.requireAdminOr(actor);
             application.setUser(findUser(request.userId()));
         }
@@ -67,6 +68,8 @@ public class JobApplicationService {
             if (application.getApplicationStatus() != ApplicationStatus.APPLIED) {
                 throw new IllegalArgumentException("The target of an application can only change while it is APPLIED");
             }
+        }
+        if (targetChanged || userChanged) {
             validatePosting(application);
         }
         if (request.appliedAt() != null) {
