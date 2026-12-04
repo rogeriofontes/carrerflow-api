@@ -1,5 +1,6 @@
 package com.careerflow.application.services;
 
+import com.careerflow.application.exceptions.ResourceNotFoundException;
 import com.careerflow.application.dto.StudentProfileRequest;
 import com.careerflow.application.dto.StudentProfileResponse;
 import com.careerflow.domain.entities.StudentProfile;
@@ -26,7 +27,7 @@ public class StudentProfileService {
     @Transactional
     public StudentProfileResponse create(UUID userId, StudentProfileRequest request) {
         User user = userRepository.findById(userId)
-                .orElseThrow(() -> new IllegalArgumentException("User not found: " + userId));
+                .orElseThrow(() -> new ResourceNotFoundException("User not found: " + userId));
 
         studentProfileRepository.findByUserId(userId).ifPresent(p -> {
             throw new IllegalArgumentException("Student profile already exists for user: " + userId);
@@ -47,14 +48,14 @@ public class StudentProfileService {
     @Transactional(readOnly = true)
     public StudentProfileResponse findByUserId(UUID userId) {
         StudentProfile profile = studentProfileRepository.findByUserId(userId)
-                .orElseThrow(() -> new IllegalArgumentException("Student profile not found for user: " + userId));
+                .orElseThrow(() -> new ResourceNotFoundException("Student profile not found for user: " + userId));
         return toResponse(profile);
     }
 
     @Transactional(readOnly = true)
     public StudentProfileResponse findById(UUID id) {
         StudentProfile profile = studentProfileRepository.findById(id)
-                .orElseThrow(() -> new IllegalArgumentException("Student profile not found: " + id));
+                .orElseThrow(() -> new ResourceNotFoundException("Student profile not found: " + id));
         return toResponse(profile);
     }
 
@@ -66,7 +67,7 @@ public class StudentProfileService {
     @Transactional
     public StudentProfileResponse update(UUID userId, StudentProfileRequest request) {
         StudentProfile profile = studentProfileRepository.findByUserId(userId)
-                .orElseThrow(() -> new IllegalArgumentException("Student profile not found for user: " + userId));
+                .orElseThrow(() -> new ResourceNotFoundException("Student profile not found for user: " + userId));
 
         profile.setCourse(request.course());
         profile.setInstitution(request.institution());
@@ -79,7 +80,7 @@ public class StudentProfileService {
     @Transactional
     public void updateScore(UUID studentId, Double score, int challengesCompleted) {
         StudentProfile profile = studentProfileRepository.findById(studentId)
-                .orElseThrow(() -> new IllegalArgumentException("Student profile not found: " + studentId));
+                .orElseThrow(() -> new ResourceNotFoundException("Student profile not found: " + studentId));
         profile.setOverallScore(score);
         profile.setChallengesCompleted(challengesCompleted);
         studentProfileRepository.save(profile);

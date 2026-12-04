@@ -1,5 +1,6 @@
 package com.careerflow.application.services;
 
+import com.careerflow.application.exceptions.ResourceNotFoundException;
 import com.careerflow.application.dto.StarEvaluationResponse;
 import com.careerflow.application.gateways.AiEvaluationGateway;
 import com.careerflow.domain.entities.Challenge;
@@ -12,10 +13,12 @@ import com.careerflow.domain.repositories.SubmissionRepository;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.context.ApplicationEventPublisher;
-import org.springframework.context.event.EventListener;
 import org.springframework.scheduling.annotation.Async;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.event.TransactionPhase;
+import org.springframework.transaction.event.TransactionalEventListener;
 
 import java.util.UUID;
 
@@ -30,8 +33,8 @@ public class StarEvaluationService {
     private final ApplicationEventPublisher eventPublisher;
 
     @Async
-    @EventListener
-    @Transactional
+    @TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT)
+    @Transactional(propagation = Propagation.REQUIRES_NEW)
     public void handleSubmissionCreated(SubmissionCreatedEvent event) {
         log.info("Processing evaluation for submission: {}", event.submissionId());
         try {
@@ -44,7 +47,7 @@ public class StarEvaluationService {
     @Transactional
     public StarEvaluationResponse evaluate(UUID submissionId) {
         Submission submission = submissionRepository.findById(submissionId)
-                .orElseThrow(() -> new IllegalArgumentException("Submission not found: " + submissionId));
+                .orElseThrow(() -> new ResourceNotFoundException("Submission not found: " + submissionId));
 
         Challenge challenge = submission.getChallenge();
 
@@ -57,15 +60,14 @@ public class StarEvaluationService {
                 aiResult.resultScore()
         );
 
-        StarEvaluation evaluation = StarEvaluation.builder()
-                .submission(submission)
-                .situationScore(aiResult.situationScore())
-                .taskScore(aiResult.taskScore())
-                .actionScore(aiResult.actionScore())
-                .resultScore(aiResult.resultScore())
-                .finalScore(finalScore)
-                .feedback(aiResult.feedback())
-                .build();
+        StarEvaluation evaluation = evaluationRepository.findBySubmissionId(submissionId)
+                .orElseGet(() -> StarEvaluation.builder().submission(submission).build());
+        evaluation.setSituationScore(aiResult.situationScore());
+        evaluation.setTaskScore(aiResult.taskScore());
+        evaluation.setActionScore(aiResult.actionScore());
+        evaluation.setResultScore(aiResult.resultScore());
+        evaluation.setFinalScore(finalScore);
+        evaluation.setFeedback(aiResult.feedback());
 
         evaluation = evaluationRepository.save(evaluation);
         log.info("Evaluation completed for submission: {} with score: {}", submissionId, finalScore);
@@ -89,7 +91,7 @@ public class StarEvaluationService {
     @Transactional(readOnly = true)
     public StarEvaluationResponse findBySubmissionId(UUID submissionId) {
         StarEvaluation evaluation = evaluationRepository.findBySubmissionId(submissionId)
-                .orElseThrow(() -> new IllegalArgumentException("Evaluation not found for submission: " + submissionId));
+                .orElseThrow(() -> new ResourceNotFoundException("Evaluation not found for submission: " + submissionId));
 
         return new StarEvaluationResponse(
                 evaluation.getId(),

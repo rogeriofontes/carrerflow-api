@@ -58,8 +58,8 @@ src/main/java/com/careerflow
 # Subir todos os serviços
 docker compose up -d
 
-# A API estará disponível em: http://localhost:8080/api/v1
-# Swagger UI: http://localhost:8080/api/v1/swagger-ui.html
+# A API estará disponível em: http://localhost:8787/api/v1
+# Swagger UI: http://localhost:8787/api/v1/swagger-ui.html
 ```
 
 ### Executar localmente
@@ -94,14 +94,18 @@ mvn test
 | GET | `/analytics/dashboard` | Dashboard | ADMIN/INSTITUTION |
 | POST | `/matching/search` | Buscar estudantes | COMPANY/ADMIN |
 
-## Usuários Seed
+## Administrador (root)
 
-| Email | Senha | Role |
-|---|---|---|
-| admin@careerflow.com | admin123! | ADMIN |
-| maria@student.com | admin123! | STUDENT |
-| rh@techcorp.com | admin123! | COMPANY |
-| coord@unixyz.edu.br | admin123! | INSTITUTION |
+O cadastro público (`POST /auth/register`) só aceita `STUDENT` ou `COMPANY`; sem `role`, o usuário vira `STUDENT`.
+`ADMIN` e `INSTITUTION` são concedidos por um admin via `PATCH /users/{id}/role` com `{"role": "ADMIN"}`.
+
+O primeiro admin é criado na subida da API, se ainda não existir nenhum, a partir de:
+
+```bash
+ADMIN_EMAIL=admin@careerflow.com ADMIN_PASSWORD='admin123!' mvn spring-boot:run
+```
+
+Se já existir um usuário com esse e-mail, ele é promovido a `ADMIN`. Não é possível rebaixar ou desativar o último admin ativo.
 
 ## Score STAR
 
@@ -116,10 +120,13 @@ score = (situation × 0.2) + (task × 0.2) + (action × 0.3) + (result × 0.3)
 | Variável | Padrão | Descrição |
 |---|---|---|
 | `DB_HOST` | localhost | Host do PostgreSQL |
-| `DB_PORT` | 5432 | Porta do PostgreSQL |
-| `DB_NAME` | careerflow | Nome do banco |
+| `DB_PORT` | 5454 | Porta do PostgreSQL |
+| `DB_NAME` | careerflow-db | Nome do banco |
 | `DB_USER` | careerflow | Usuário do banco |
-| `DB_PASSWORD` | careerflow | Senha do banco |
+| `DB_PASSWORD` | careerflow@123 | Senha do banco |
+| `ADMIN_EMAIL` | - | E-mail do admin root criado na subida |
+| `ADMIN_PASSWORD` | - | Senha do admin root |
+| `ADMIN_NAME` | Administrador | Nome do admin root |
 | `JWT_SECRET` | (dev key) | Chave secreta JWT (Base64) |
 | `OPENAI_API_KEY` | - | Chave da API OpenAI |
 

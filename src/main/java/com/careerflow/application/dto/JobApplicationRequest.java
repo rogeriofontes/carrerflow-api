@@ -9,7 +9,7 @@ import java.time.LocalDate;
 import java.util.UUID;
 
 public record JobApplicationRequest(
-        @NotNull UUID userId,
+        UUID userId,
         @NotNull UUID companyId,
         @NotBlank @Size(max = 180) String position,
         @NotNull ApplicationStatus status,

@@ -45,12 +45,12 @@ class AuthServiceTest {
         RegisterRequest request = new RegisterRequest("Test User", "test@test.com", "password123", Role.STUDENT);
 
         User savedUser = User.builder()
-                .id(UUID.randomUUID())
                 .name("Test User")
                 .email("test@test.com")
                 .password("encoded")
                 .role(Role.STUDENT)
                 .build();
+        savedUser.setId(UUID.randomUUID());
 
         when(userRepository.existsByEmail(anyString())).thenReturn(false);
         when(passwordEncoder.encode(anyString())).thenReturn("encoded");
@@ -75,5 +75,27 @@ class AuthServiceTest {
         when(userRepository.existsByEmail("existing@test.com")).thenReturn(true);
 
         assertThrows(IllegalArgumentException.class, () -> authService.register(request));
+    }
+
+    @Test
+    void shouldRejectSelfRegistrationAsAdmin() {
+        RegisterRequest request = new RegisterRequest("Root", "root@test.com", "password123", Role.ADMIN);
+
+        when(userRepository.existsByEmail(anyString())).thenReturn(false);
+
+        assertThrows(IllegalArgumentException.class, () -> authService.register(request));
+    }
+
+    @Test
+    void shouldDefaultToStudentWhenRoleIsMissing() {
+        RegisterRequest request = new RegisterRequest("No Role", "norole@test.com", "password123", null);
+
+        when(userRepository.existsByEmail(anyString())).thenReturn(false);
+        when(passwordEncoder.encode(anyString())).thenReturn("encoded");
+        when(userRepository.save(any(User.class))).thenAnswer(inv -> inv.getArgument(0));
+
+        AuthResponse response = authService.register(request);
+
+        assertEquals(Role.STUDENT, response.user().role());
     }
 }

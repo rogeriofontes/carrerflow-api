@@ -11,7 +11,11 @@ public interface JobApplicationRepository extends JpaRepository<JobApplication, 
 
     List<JobApplication> findByUserId(UUID userId);
 
-    List<JobApplication> findByUserIdAndStatus(UUID userId, ApplicationStatus status);
+    List<JobApplication> findByUserIdAndApplicationStatus(UUID userId, ApplicationStatus status);
 
     List<JobApplication> findByCompanyId(UUID companyId);
+
+    List<JobApplication> findByCompanyIdAndApplicationStatus(UUID companyId, ApplicationStatus status);
+
+    List<JobApplication> findByApplicationStatus(ApplicationStatus status);
 }

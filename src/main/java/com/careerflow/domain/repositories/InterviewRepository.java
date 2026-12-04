@@ -9,4 +9,8 @@ import java.util.UUID;
 public interface InterviewRepository extends JpaRepository<Interview, UUID> {
 
     List<Interview> findByJobApplicationId(UUID jobApplicationId);
+
+    List<Interview> findByJobApplicationUserId(UUID userId);
+
+    List<Interview> findByJobApplicationCompanyId(UUID companyId);
 }

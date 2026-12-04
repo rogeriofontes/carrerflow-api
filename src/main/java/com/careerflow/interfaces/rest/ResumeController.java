@@ -4,9 +4,10 @@ import com.careerflow.application.dto.ResumeRequest;
 import com.careerflow.application.dto.ResumeResponse;
 import com.careerflow.application.services.ResumeService;
 import jakarta.validation.Valid;
+import com.careerflow.infrastructure.security.UserPrincipal;
 import lombok.RequiredArgsConstructor;
-import org.springframework.data.crossstore.ChangeSetPersister;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -29,32 +30,32 @@ public class ResumeController {
     private final ResumeService resumeService;
 
     @PostMapping
-    public ResponseEntity<ResumeResponse> create(@Valid @RequestBody ResumeRequest request,
+    public ResponseEntity<ResumeResponse> create(@AuthenticationPrincipal UserPrincipal principal, @Valid @RequestBody ResumeRequest request,
                                                  UriComponentsBuilder uriBuilder) {
-        ResumeResponse response = resumeService.create(request);
+        ResumeResponse response = resumeService.create(principal.user(), request);
         return ResponseEntity
-                .created(uriBuilder.path("/api/resumes/{id}").buildAndExpand(response.id()).toUri())
+                .created(uriBuilder.path("/resumes/{id}").buildAndExpand(response.id()).toUri())
                 .body(response);
     }
 
     @GetMapping
-    public List<ResumeResponse> findAll(@RequestParam(required = false) UUID userId) {
-        return resumeService.findAll(userId);
+    public List<ResumeResponse> findAll(@AuthenticationPrincipal UserPrincipal principal, @RequestParam(required = false) UUID userId) {
+        return resumeService.findAll(principal.user(), userId);
     }
 
     @GetMapping("/{id}")
-    public ResumeResponse findById(@PathVariable UUID id) throws ChangeSetPersister.NotFoundException {
-        return resumeService.findById(id);
+    public ResumeResponse findById(@AuthenticationPrincipal UserPrincipal principal, @PathVariable UUID id) {
+        return resumeService.findById(principal.user(), id);
     }
 
     @PutMapping("/{id}")
-    public ResumeResponse update(@PathVariable UUID id, @Valid @RequestBody ResumeRequest request) throws ChangeSetPersister.NotFoundException {
-        return resumeService.update(id, request);
+    public ResumeResponse update(@AuthenticationPrincipal UserPrincipal principal, @PathVariable UUID id, @Valid @RequestBody ResumeRequest request) {
+        return resumeService.update(principal.user(), id, request);
     }
 
     @DeleteMapping("/{id}")
-    public ResponseEntity<Void> delete(@PathVariable UUID id) throws ChangeSetPersister.NotFoundException {
-        resumeService.delete(id);
+    public ResponseEntity<Void> delete(@AuthenticationPrincipal UserPrincipal principal, @PathVariable UUID id) {
+        resumeService.delete(principal.user(), id);
         return ResponseEntity.noContent().build();
     }
 }

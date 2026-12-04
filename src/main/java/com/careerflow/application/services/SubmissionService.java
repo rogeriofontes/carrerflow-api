@@ -1,5 +1,6 @@
 package com.careerflow.application.services;
 
+import com.careerflow.application.exceptions.ResourceNotFoundException;
 import com.careerflow.application.dto.SubmissionRequest;
 import com.careerflow.application.dto.SubmissionResponse;
 import com.careerflow.application.dto.StarEvaluationResponse;
@@ -33,10 +34,10 @@ public class SubmissionService {
     @Transactional
     public SubmissionResponse create(UUID userId, SubmissionRequest request) {
         StudentProfile student = studentProfileRepository.findByUserId(userId)
-                .orElseThrow(() -> new IllegalArgumentException("Student profile not found for user: " + userId));
+                .orElseThrow(() -> new ResourceNotFoundException("Student profile not found for user: " + userId));
 
         Challenge challenge = challengeRepository.findById(request.challengeId())
-                .orElseThrow(() -> new IllegalArgumentException("Challenge not found: " + request.challengeId()));
+                .orElseThrow(() -> new ResourceNotFoundException("Challenge not found: " + request.challengeId()));
 
         Submission submission = Submission.builder()
                 .student(student)
@@ -60,7 +61,7 @@ public class SubmissionService {
     @Transactional(readOnly = true)
     public SubmissionResponse findById(UUID id) {
         Submission submission = submissionRepository.findById(id)
-                .orElseThrow(() -> new IllegalArgumentException("Submission not found: " + id));
+                .orElseThrow(() -> new ResourceNotFoundException("Submission not found: " + id));
         return toResponse(submission);
     }
 
@@ -75,8 +76,8 @@ public class SubmissionService {
     }
 
     @Transactional(readOnly = true)
-    public SubmissionResponse findAll(Pageable pageable) {
-        return submissionRepository.findAll(pageable).map(this::toResponse).getContent().stream().findFirst().orElse(null);
+    public Page<SubmissionResponse> findAll(Pageable pageable) {
+        return submissionRepository.findAll(pageable).map(this::toResponse);
     }
 
     private SubmissionResponse toResponse(Submission submission) {

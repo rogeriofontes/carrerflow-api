@@ -3,6 +3,7 @@ package com.careerflow.application.services;
 import com.careerflow.application.dto.*;
 import com.careerflow.domain.entities.User;
 import com.careerflow.domain.repositories.UserRepository;
+import com.careerflow.domain.valueobjects.Role;
 import com.careerflow.infrastructure.security.JwtTokenProvider;
 import com.careerflow.infrastructure.security.UserPrincipal;
 import lombok.RequiredArgsConstructor;
@@ -14,10 +15,14 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.util.Set;
+
 @Service
 @RequiredArgsConstructor
 @Slf4j
 public class AuthService {
+
+    private static final Set<Role> SELF_ASSIGNABLE_ROLES = Set.of(Role.STUDENT, Role.COMPANY);
 
     private final AuthenticationManager authenticationManager;
     private final UserRepository userRepository;
@@ -34,7 +39,7 @@ public class AuthService {
                 .name(request.name())
                 .email(request.email())
                 .password(passwordEncoder.encode(request.password()))
-                .role(request.role())
+                .role(resolveSelfAssignedRole(request.role()))
                 .build();
 
         user = userRepository.save(user);
@@ -70,6 +75,16 @@ public class AuthService {
                 jwtTokenProvider.getAccessTokenExpirationMs(),
                 toUserResponse(user)
         );
+    }
+
+    private Role resolveSelfAssignedRole(Role requested) {
+        if (requested == null) {
+            return Role.STUDENT;
+        }
+        if (!SELF_ASSIGNABLE_ROLES.contains(requested)) {
+            throw new IllegalArgumentException("Role " + requested + " cannot be self-assigned");
+        }
+        return requested;
     }
 
     private UserResponse toUserResponse(User user) {

@@ -7,7 +7,7 @@ import jakarta.validation.constraints.Size;
 import java.util.UUID;
 
 public record ResumeRequest(
-        @NotNull UUID userId,
+        UUID userId,
         @NotBlank @Size(max = 180) String title,
         @NotBlank @Size(max = 500) String contentUrl
 ) {

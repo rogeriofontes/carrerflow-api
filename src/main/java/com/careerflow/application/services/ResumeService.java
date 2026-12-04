@@ -2,17 +2,16 @@ package com.careerflow.application.services;
 
 import com.careerflow.application.dto.ResumeRequest;
 import com.careerflow.application.dto.ResumeResponse;
+import com.careerflow.application.exceptions.ResourceNotFoundException;
 import com.careerflow.domain.entities.Resume;
 import com.careerflow.domain.entities.User;
 import com.careerflow.domain.repositories.ResumeRepository;
 import com.careerflow.domain.repositories.UserRepository;
 import lombok.RequiredArgsConstructor;
-import org.springframework.data.crossstore.ChangeSetPersister;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
-import java.util.Optional;
 import java.util.UUID;
 
 @Service
@@ -21,48 +20,54 @@ import java.util.UUID;
 public class ResumeService {
 
     private final ResumeRepository resumeRepository;
-    private final UserService userService;
     private final UserRepository userRepository;
 
-    public ResumeResponse create(ResumeRequest request) {
-        Optional<User> userById = userRepository.findById(request.userId());
+    public ResumeResponse create(User actor, ResumeRequest request) {
         Resume resume = Resume.builder()
-                .user(userById.orElse(null))
+                .user(findUser(AccessPolicy.resolveTargetUser(actor, request.userId())))
                 .title(request.title())
                 .contentUrl(request.contentUrl())
                 .build();
         return ResumeResponse.from(resumeRepository.save(resume));
     }
 
-    public ResumeResponse update(UUID id, ResumeRequest request) throws ChangeSetPersister.NotFoundException {
-        Optional<User> userById = userRepository.findById(request.userId());
-        Resume resume = findEntity(id);
-        resume.setUser(userById.orElse(null));
+    public ResumeResponse update(User actor, UUID id, ResumeRequest request) {
+        Resume resume = findAccessible(actor, id);
+        if (request.userId() != null && !request.userId().equals(resume.getUser().getId())) {
+            resume.setUser(findUser(AccessPolicy.resolveTargetUser(actor, request.userId())));
+        }
         resume.setTitle(request.title());
         resume.setContentUrl(request.contentUrl());
         return ResumeResponse.from(resume);
     }
 
     @Transactional(readOnly = true)
-    public ResumeResponse findById(UUID id) throws ChangeSetPersister.NotFoundException {
-        return ResumeResponse.from(findEntity(id));
+    public ResumeResponse findById(User actor, UUID id) {
+        return ResumeResponse.from(findAccessible(actor, id));
     }
 
     @Transactional(readOnly = true)
-    public List<ResumeResponse> findAll(UUID userId) {
-        List<Resume> result = userId != null
-                ? resumeRepository.findByUserId(userId)
+    public List<ResumeResponse> findAll(User actor, UUID userId) {
+        UUID effectiveUserId = AccessPolicy.isAdmin(actor) ? userId : AccessPolicy.resolveTargetUser(actor, userId);
+        List<Resume> result = effectiveUserId != null
+                ? resumeRepository.findByUserId(effectiveUserId)
                 : resumeRepository.findAll();
         return result.stream().map(ResumeResponse::from).toList();
     }
 
-    public void delete(UUID id) throws ChangeSetPersister.NotFoundException {
-        Resume resume = findEntity(id);
-        resumeRepository.delete(resume);
+    public void delete(User actor, UUID id) {
+        resumeRepository.delete(findAccessible(actor, id));
     }
 
-    Resume findEntity(UUID id) throws ChangeSetPersister.NotFoundException {
-        return resumeRepository.findById(id)
-                .orElseThrow(ChangeSetPersister.NotFoundException::new);
+    private Resume findAccessible(User actor, UUID id) {
+        Resume resume = resumeRepository.findById(id)
+                .orElseThrow(() -> new ResourceNotFoundException("Resume not found: " + id));
+        AccessPolicy.requireAdminOr(actor, resume.getUser().getId());
+        return resume;
+    }
+
+    private User findUser(UUID id) {
+        return userRepository.findById(id)
+                .orElseThrow(() -> new ResourceNotFoundException("User not found: " + id));
     }
 }

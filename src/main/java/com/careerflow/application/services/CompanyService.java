@@ -1,5 +1,6 @@
 package com.careerflow.application.services;
 
+import com.careerflow.application.exceptions.ResourceNotFoundException;
 import com.careerflow.application.dto.CompanyRequest;
 import com.careerflow.application.dto.CompanyResponse;
 import com.careerflow.domain.entities.Company;
@@ -26,7 +27,7 @@ public class CompanyService {
     @Transactional
     public CompanyResponse create(UUID userId, CompanyRequest request) {
         User user = userRepository.findById(userId)
-                .orElseThrow(() -> new IllegalArgumentException("User not found: " + userId));
+                .orElseThrow(() -> new ResourceNotFoundException("User not found: " + userId));
 
         Company company = Company.builder()
                 .user(user)
@@ -44,14 +45,14 @@ public class CompanyService {
     @Transactional(readOnly = true)
     public CompanyResponse findByUserId(UUID userId) {
         Company company = companyRepository.findByUserId(userId)
-                .orElseThrow(() -> new IllegalArgumentException("Company not found for user: " + userId));
+                .orElseThrow(() -> new ResourceNotFoundException("Company not found for user: " + userId));
         return toResponse(company);
     }
 
     @Transactional(readOnly = true)
     public CompanyResponse findById(UUID id) {
         Company company = companyRepository.findById(id)
-                .orElseThrow(() -> new IllegalArgumentException("Company not found: " + id));
+                .orElseThrow(() -> new ResourceNotFoundException("Company not found: " + id));
         return toResponse(company);
     }
 
@@ -63,7 +64,7 @@ public class CompanyService {
     @Transactional
     public CompanyResponse update(UUID userId, CompanyRequest request) {
         Company company = companyRepository.findByUserId(userId)
-                .orElseThrow(() -> new IllegalArgumentException("Company not found for user: " + userId));
+                .orElseThrow(() -> new ResourceNotFoundException("Company not found for user: " + userId));
 
         company.setName(request.name());
         company.setSegment(request.segment());
@@ -72,6 +73,19 @@ public class CompanyService {
 
         company = companyRepository.save(company);
         return toResponse(company);
+    }
+
+    @Transactional
+    public CompanyResponse updateById(User actor, UUID id, CompanyRequest request) {
+        Company company = companyRepository.findById(id)
+                .orElseThrow(() -> new ResourceNotFoundException("Company not found: " + id));
+        AccessPolicy.requireAdminOr(actor, company.getUser().getId());
+
+        company.setName(request.name());
+        company.setSegment(request.segment());
+        company.setDescription(request.description());
+        company.setWebsite(request.website());
+        return toResponse(companyRepository.save(company));
     }
 
     @Transactional(readOnly = true)
