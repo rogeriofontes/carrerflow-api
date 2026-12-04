@@ -8,14 +8,12 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
-import org.springframework.http.MediaType;
 import org.springframework.lang.NonNull;
 import org.springframework.stereotype.Component;
 import org.springframework.web.filter.OncePerRequestFilter;
 
 import java.io.IOException;
 import java.time.Clock;
-import java.time.LocalDateTime;
 import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
@@ -34,15 +32,18 @@ public class AuthRateLimitFilter extends OncePerRequestFilter {
     private final int maxRequests;
     private final long windowMs;
     private final Clock clock;
+    private final JsonSecurityErrorHandler errorHandler;
     private final Map<String, Window> windows = new ConcurrentHashMap<>();
 
     @Autowired
     public AuthRateLimitFilter(@Value("${careerflow.rate-limit.auth.max-requests:20}") int maxRequests,
-                               @Value("${careerflow.rate-limit.auth.window-seconds:60}") long windowSeconds) {
-        this(maxRequests, windowSeconds, Clock.systemUTC());
+                               @Value("${careerflow.rate-limit.auth.window-seconds:60}") long windowSeconds,
+                               JsonSecurityErrorHandler errorHandler) {
+        this(maxRequests, windowSeconds, Clock.systemUTC(), errorHandler);
     }
 
-    AuthRateLimitFilter(int maxRequests, long windowSeconds, Clock clock) {
+    AuthRateLimitFilter(int maxRequests, long windowSeconds, Clock clock, JsonSecurityErrorHandler errorHandler) {
+        this.errorHandler = errorHandler;
         this.maxRequests = maxRequests;
         this.windowMs = windowSeconds * 1000;
         this.clock = clock;
@@ -66,11 +67,8 @@ public class AuthRateLimitFilter extends OncePerRequestFilter {
                 current == null || now - current.start >= windowMs ? new Window(now, 1) : current.next());
         if (window.count > maxRequests) {
             long retryAfterSeconds = Math.max(1, (window.start + windowMs - now) / 1000);
-            response.setStatus(HttpStatus.TOO_MANY_REQUESTS.value());
             response.setHeader(HttpHeaders.RETRY_AFTER, String.valueOf(retryAfterSeconds));
-            response.setContentType(MediaType.APPLICATION_JSON_VALUE);
-            response.getWriter().write("{\"status\":429,\"error\":\"Too Many Requests\","
-                    + "\"message\":\"Too many attempts, try again later\",\"timestamp\":\"" + LocalDateTime.now() + "\"}");
+            errorHandler.write(request, response, HttpStatus.TOO_MANY_REQUESTS, "Too many attempts, try again later");
             return;
         }
         filterChain.doFilter(request, response);

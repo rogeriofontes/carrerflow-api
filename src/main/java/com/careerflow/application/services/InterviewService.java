@@ -1,5 +1,7 @@
 package com.careerflow.application.services;
 
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Page;
 import com.careerflow.domain.entities.NotificationType;
 import com.careerflow.domain.entities.JobApplication;
 import com.careerflow.domain.entities.InterviewResult;
@@ -79,22 +81,21 @@ public class InterviewService {
     }
 
     @Transactional(readOnly = true)
-    public List<InterviewResponse> findAll(User actor, UUID jobApplicationId) {
-        List<Interview> result;
+    public Page<InterviewResponse> findAll(User actor, UUID jobApplicationId, Pageable pageable) {
+        Page<Interview> result;
         if (jobApplicationId != null) {
             jobApplicationService.findAccessible(actor, jobApplicationId);
-            result = interviewRepository.findByJobApplicationId(jobApplicationId);
+            result = interviewRepository.findByJobApplicationId(jobApplicationId, pageable);
         } else if (AccessPolicy.isAdmin(actor)) {
-            result = interviewRepository.findAll();
+            result = interviewRepository.findAll(pageable);
         } else if (actor.getRole() == Role.COMPANY) {
             result = companyRepository.findByUserId(actor.getId())
-                    .map(Company::getId)
-                    .map(interviewRepository::findByJobApplicationCompanyId)
-                    .orElse(List.of());
+                    .map(company -> interviewRepository.findByJobApplicationCompanyId(company.getId(), pageable))
+                    .orElse(Page.empty(pageable));
         } else {
-            result = interviewRepository.findByJobApplicationUserId(actor.getId());
+            result = interviewRepository.findByJobApplicationUserId(actor.getId(), pageable);
         }
-        return result.stream().map(InterviewResponse::from).toList();
+        return result.map(InterviewResponse::from);
     }
 
     public void delete(User actor, UUID id) {

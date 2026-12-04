@@ -201,3 +201,16 @@ na desistência), entrevista agendada/atualizada (candidato) e avaliação STAR 
 | `PASSWORD_RESET_TTL_MINUTES` | `30` | Validade do token (uso único) |
 
 No `docker compose`, os e-mails caem no Mailpit: http://localhost:8025.
+
+## Convenções da API
+
+- **Listas paginadas:** todas as listagens aceitam `?page=0&size=20&sort=campo,desc` (máximo de 100 por página)
+  e devolvem um objeto `Page` (`content`, `totalElements`, `totalPages`, `number`, `size`).
+- **Erros:** toda resposta 4xx/5xx, inclusive 401, 403 e 429 vindos dos filtros de segurança, tem o mesmo formato:
+
+```json
+{"status":400,"error":"Bad Request","message":"Validation failed","path":"/api/v1/auth/register",
+ "timestamp":"2026-12-04T18:00:00","fieldErrors":{"email":"Email is required"}}
+```
+
+`fieldErrors` só aparece em erros de validação.
