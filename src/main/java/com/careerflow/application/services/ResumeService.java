@@ -145,6 +145,9 @@ public class ResumeService {
     }
 
     public ResumeResponse create(User actor, ResumeRequest request) {
+        if (request.contentUrl() == null || request.contentUrl().isBlank()) {
+            throw new IllegalArgumentException("contentUrl is required (or use /resumes/upload for PDFs)");
+        }
         Resume resume = Resume.builder()
                 .user(findUser(AccessPolicy.resolveTargetUser(actor, request.userId())))
                 .title(request.title())
@@ -159,7 +162,7 @@ public class ResumeService {
             resume.setUser(findUser(AccessPolicy.resolveTargetUser(actor, request.userId())));
         }
         resume.setTitle(request.title());
-        if (request.contentUrl() != null || resume.getFileKey() == null) {
+        if (request.contentUrl() != null && !request.contentUrl().isBlank()) {
             resume.setContentUrl(request.contentUrl());
         }
         return ResumeResponse.from(resume);
