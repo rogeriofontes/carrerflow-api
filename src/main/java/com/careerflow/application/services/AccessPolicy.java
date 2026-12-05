@@ -36,7 +36,7 @@ final class AccessPolicy {
     }
 
     static boolean isCompanyMember(User actor, Company company) {
-        return company != null && company.hasMember(actor.getId());
+        return company != null && actor.getRole() == Role.COMPANY && company.hasMember(actor.getId());
     }
 
     /** Admin, the company owner or one of its recruiters. */
