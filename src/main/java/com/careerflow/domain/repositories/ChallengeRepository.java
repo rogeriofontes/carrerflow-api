@@ -23,4 +23,8 @@ public interface ChallengeRepository extends JpaRepository<Challenge, UUID> {
     Page<Challenge> findBySkillsAndActive(@Param("skills") List<String> skills, Pageable pageable);
 
     Page<Challenge> findByCompanyIdAndActiveTrue(UUID companyId, Pageable pageable);
+
+    @org.springframework.data.jpa.repository.Modifying
+    @org.springframework.data.jpa.repository.Query("UPDATE Challenge c SET c.active = false WHERE c.company.id = :companyId")
+    int deactivateByCompanyId(@org.springframework.data.repository.query.Param("companyId") UUID companyId);
 }

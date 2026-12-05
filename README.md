@@ -107,6 +107,9 @@ mvn test
 | GET | `/challenges` | Listar desafios | Público |
 | POST | `/challenges` | Criar desafio (`deadline` e `rubric` opcionais; submissões após o prazo recebem 400; a rubrica vai para a avaliação por IA) | COMPANY/ADMIN |
 | PUT | `/challenges/{id}` | Editar desafio | Empresa dona/ADMIN |
+| GET/POST | `/companies/{id}/recruiters` | Listar / adicionar recrutador (usuário COMPANY, por e-mail); recrutadores agem pela empresa | Dono/ADMIN (listar: membros) |
+| DELETE | `/companies/{id}/recruiters/{userId}` | Remover recrutador (o próprio recrutador também pode sair) | Dono/ADMIN |
+| DELETE | `/companies/{id}` | Desativa a empresa (exclusão lógica) e suas vagas e desafios | ADMIN |
 | PATCH | `/challenges/{id}/activate` | Reativar desafio desativado | Empresa dona/ADMIN |
 | GET | `/job-postings` | Listar vagas ativas (`companyId`, `skills`) | Público |
 | POST/PUT/DELETE | `/job-postings[/{id}]` | Criar, editar e desativar vaga (`challengeIds`: desafios ativos da mesma empresa; omitido mantém, `[]` remove) | Empresa dona/ADMIN |

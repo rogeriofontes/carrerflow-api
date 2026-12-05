@@ -147,6 +147,7 @@ public class PrivacyService {
         resumeRepository.deleteAll(resumeRepository.findByUserId(userId));
         jobApplicationRepository.clearNotesByUserId(userId);
         jobPostingRepository.deactivateByCompanyOwner(userId);
+        companyRepository.removeRecruiterMemberships(userId);
         notificationRepository.deleteByUserId(userId);
         notificationRepository.redactApplicantName(userId, user.getName() + " se candidatou",
                 DELETED_NAME + " se candidatou", "A candidatura de " + user.getName() + " para ",

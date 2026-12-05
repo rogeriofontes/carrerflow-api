@@ -106,7 +106,7 @@ public class JobPostingPipelineService {
 
     private JobPosting findOwned(User actor, UUID postingId) {
         JobPosting posting = jobPostingService.findEntity(postingId);
-        AccessPolicy.requireAdminOr(actor, posting.getCompany().getUser().getId());
+        AccessPolicy.requireAdminOrCompanyMember(actor, posting.getCompany());
         return posting;
     }
 

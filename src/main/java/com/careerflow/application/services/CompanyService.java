@@ -14,6 +14,13 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import com.careerflow.application.dto.RecruiterResponse;
+import com.careerflow.domain.repositories.ChallengeRepository;
+import com.careerflow.domain.repositories.JobPostingRepository;
+import com.careerflow.domain.valueobjects.Cnpj;
+import com.careerflow.domain.valueobjects.Role;
+import java.time.LocalDateTime;
+import java.util.List;
 import java.util.UUID;
 
 @Service
@@ -23,14 +30,17 @@ public class CompanyService {
 
     private final CompanyRepository companyRepository;
     private final UserRepository userRepository;
+    private final JobPostingRepository jobPostingRepository;
+    private final ChallengeRepository challengeRepository;
 
     @Transactional
     public CompanyResponse create(UUID userId, CompanyRequest request) {
         User user = userRepository.findById(userId)
                 .orElseThrow(() -> new ResourceNotFoundException("User not found: " + userId));
-        if (companyRepository.findByUserId(userId).isPresent()) {
-            throw new IllegalArgumentException("Company profile already exists for user: " + userId);
+        if (companyRepository.findByMemberUserId(userId).isPresent()) {
+            throw new IllegalArgumentException("User already owns or recruits for a company: " + userId);
         }
+        String cnpj = uniqueCnpj(request.cnpj(), null);
 
         Company company = Company.builder()
                 .user(user)
@@ -38,6 +48,7 @@ public class CompanyService {
                 .segment(request.segment())
                 .description(request.description())
                 .website(request.website())
+                .cnpj(cnpj)
                 .build();
 
         company = companyRepository.save(company);
@@ -47,7 +58,7 @@ public class CompanyService {
 
     @Transactional(readOnly = true)
     public CompanyResponse findByUserId(UUID userId) {
-        Company company = companyRepository.findByUserId(userId)
+        Company company = companyRepository.findByMemberUserId(userId)
                 .orElseThrow(() -> new ResourceNotFoundException("Company not found for user: " + userId));
         return toResponse(company);
     }
@@ -61,21 +72,18 @@ public class CompanyService {
 
     @Transactional(readOnly = true)
     public Page<CompanyResponse> findAll(Pageable pageable) {
-        return companyRepository.findAll(pageable).map(this::toResponse);
+        return companyRepository.findByActiveTrue(pageable).map(this::toResponse);
     }
 
     @Transactional
     public CompanyResponse update(UUID userId, CompanyRequest request) {
-        Company company = companyRepository.findByUserId(userId)
+        Company company = companyRepository.findByMemberUserId(userId)
                 .orElseThrow(() -> new ResourceNotFoundException("Company not found for user: " + userId));
-
-        company.setName(request.name());
-        company.setSegment(request.segment());
-        company.setDescription(request.description());
-        company.setWebsite(request.website());
-
-        company = companyRepository.save(company);
-        return toResponse(company);
+        if (!company.isOwner(userId)) {
+            throw new SecurityException("Only the company owner can edit the profile");
+        }
+        apply(company, request);
+        return toResponse(companyRepository.save(company));
     }
 
     @Transactional
@@ -83,11 +91,7 @@ public class CompanyService {
         Company company = companyRepository.findById(id)
                 .orElseThrow(() -> new ResourceNotFoundException("Company not found: " + id));
         AccessPolicy.requireAdminOr(actor, company.getUser().getId());
-
-        company.setName(request.name());
-        company.setSegment(request.segment());
-        company.setDescription(request.description());
-        company.setWebsite(request.website());
+        apply(company, request);
         return toResponse(companyRepository.save(company));
     }
 
@@ -96,9 +100,70 @@ public class CompanyService {
         return companyRepository.findAllByUserId(userId, pageable).map(this::toResponse);
     }
 
+    /** Soft delete: the company leaves listings and its job postings and challenges are deactivated. */
     @Transactional
     public void deleteById(UUID id) {
-        companyRepository.deleteById(id);
+        Company company = find(id);
+        company.setActive(false);
+        company.setDeletedAt(LocalDateTime.now());
+        jobPostingRepository.deactivateByCompanyId(id);
+        challengeRepository.deactivateByCompanyId(id);
+    }
+
+    @Transactional(readOnly = true)
+    public List<RecruiterResponse> listRecruiters(User actor, UUID companyId) {
+        Company company = find(companyId);
+        AccessPolicy.requireAdminOrCompanyMember(actor, company);
+        return company.members().stream().map(u -> RecruiterResponse.from(u, company.isOwner(u.getId()))).toList();
+    }
+
+    @Transactional
+    public RecruiterResponse addRecruiter(User actor, UUID companyId, String email) {
+        Company company = find(companyId);
+        AccessPolicy.requireAdminOr(actor, company.getUser().getId());
+        User recruiter = userRepository.findByEmail(email.trim())
+                .orElseThrow(() -> new ResourceNotFoundException("User not found: " + email));
+        if (recruiter.getRole() != Role.COMPANY || !recruiter.isActive()) {
+            throw new IllegalArgumentException("Recruiters must be active COMPANY users");
+        }
+        if (companyRepository.findByMemberUserId(recruiter.getId()).isPresent()) {
+            throw new IllegalArgumentException("User already owns or recruits for a company");
+        }
+        company.getRecruiters().add(recruiter);
+        return RecruiterResponse.from(recruiter, false);
+    }
+
+    /** The owner or an admin removes a recruiter; a recruiter may also leave on their own. */
+    @Transactional
+    public void removeRecruiter(User actor, UUID companyId, UUID userId) {
+        Company company = find(companyId);
+        AccessPolicy.requireAdminOr(actor, company.getUser().getId(), userId);
+        if (!company.getRecruiters().removeIf(r -> r.getId().equals(userId))) {
+            throw new ResourceNotFoundException("Recruiter not found: " + userId);
+        }
+    }
+
+    private Company find(UUID id) {
+        return companyRepository.findById(id)
+                .orElseThrow(() -> new ResourceNotFoundException("Company not found: " + id));
+    }
+
+    private void apply(Company company, CompanyRequest request) {
+        company.setName(request.name());
+        company.setSegment(request.segment());
+        company.setDescription(request.description());
+        company.setWebsite(request.website());
+        company.setCnpj(uniqueCnpj(request.cnpj(), company.getId()));
+    }
+
+    private String uniqueCnpj(String value, UUID companyId) {
+        String cnpj = Cnpj.normalize(value);
+        if (cnpj != null && (companyId == null
+                ? companyRepository.existsByCnpj(cnpj)
+                : companyRepository.existsByCnpjAndIdNot(cnpj, companyId))) {
+            throw new IllegalArgumentException("CNPJ already registered");
+        }
+        return cnpj;
     }
 
     private CompanyResponse toResponse(Company company) {
@@ -108,7 +173,9 @@ public class CompanyService {
                 company.getName(),
                 company.getSegment(),
                 company.getDescription(),
-                company.getWebsite()
+                company.getWebsite(),
+                company.getCnpj(),
+                company.isActive()
         );
     }
 

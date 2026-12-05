@@ -50,9 +50,11 @@ public class JobApplicationService {
         validatePosting(application);
 
         JobApplication saved = jobApplicationRepository.save(application);
-        notificationService.notify(saved.getCompany().getUser(), NotificationType.APPLICATION_RECEIVED,
-                "Nova candidatura: " + saved.getPosition(),
-                applicant.getName() + " se candidatou para " + saved.getPosition() + ".", applicant.getId());
+        for (User member : saved.getCompany().members()) {
+            notificationService.notify(member, NotificationType.APPLICATION_RECEIVED,
+                    "Nova candidatura: " + saved.getPosition(),
+                    applicant.getName() + " se candidatou para " + saved.getPosition() + ".", applicant.getId());
+        }
         return JobApplicationResponse.from(saved);
     }
 
@@ -100,7 +102,7 @@ public class JobApplicationService {
                 throw new IllegalArgumentException("Invalid status transition: " + current + " -> " + next);
             }
         } else {
-            if (!admin && !actor.getId().equals(application.getCompany().getUser().getId())) {
+            if (!admin && !AccessPolicy.isCompanyMember(actor, application.getCompany())) {
                 throw new SecurityException("Only the company can change the application status");
             }
             if (!current.companyCanMoveTo(next)) {
@@ -108,14 +110,16 @@ public class JobApplicationService {
             }
         }
         application.setApplicationStatus(next);
-        User recipient = next == ApplicationStatus.WITHDRAWN
-                ? application.getCompany().getUser()
-                : application.getUser();
-        if (!recipient.getId().equals(actor.getId())) {
-            notificationService.notify(recipient, NotificationType.APPLICATION_STATUS_CHANGED,
-                    "Candidatura atualizada: " + application.getPosition(),
-                    "A candidatura de " + application.getUser().getName() + " para " + application.getPosition()
-                            + " mudou de " + current + " para " + next + ".", application.getUser().getId());
+        List<User> recipients = next == ApplicationStatus.WITHDRAWN
+                ? application.getCompany().members()
+                : List.of(application.getUser());
+        for (User recipient : recipients) {
+            if (!recipient.getId().equals(actor.getId())) {
+                notificationService.notify(recipient, NotificationType.APPLICATION_STATUS_CHANGED,
+                        "Candidatura atualizada: " + application.getPosition(),
+                        "A candidatura de " + application.getUser().getName() + " para " + application.getPosition()
+                                + " mudou de " + current + " para " + next + ".", application.getUser().getId());
+            }
         }
         return JobApplicationResponse.from(application);
     }
@@ -129,7 +133,7 @@ public class JobApplicationService {
     public Page<JobApplicationResponse> findAll(User actor, UUID userId, ApplicationStatus status, Pageable pageable) {
         Page<JobApplication> result;
         if (actor.getRole() == Role.COMPANY && userId == null) {
-            UUID companyId = companyRepository.findByUserId(actor.getId()).map(Company::getId).orElse(null);
+            UUID companyId = companyRepository.findByMemberUserId(actor.getId()).map(Company::getId).orElse(null);
             if (companyId == null) {
                 return Page.empty(pageable);
             }
@@ -161,16 +165,16 @@ public class JobApplicationService {
     /** Admin or the user that owns the target company. */
     JobApplication findManageable(User actor, UUID id) {
         JobApplication application = findEntity(id);
-        AccessPolicy.requireAdminOr(actor, application.getCompany().getUser().getId());
+        AccessPolicy.requireAdminOrCompanyMember(actor, application.getCompany());
         return application;
     }
 
     /** Admin, the applicant, or the user that owns the target company. */
     JobApplication findAccessible(User actor, UUID id) {
         JobApplication application = findEntity(id);
-        AccessPolicy.requireAdminOr(actor,
-                application.getUser().getId(),
-                application.getCompany().getUser().getId());
+        if (!AccessPolicy.isCompanyMember(actor, application.getCompany())) {
+            AccessPolicy.requireAdminOr(actor, application.getUser().getId());
+        }
         return application;
     }
 
@@ -228,7 +232,11 @@ public class JobApplicationService {
     }
 
     private Company findCompany(UUID id) {
-        return companyRepository.findById(id)
+        Company company = companyRepository.findById(id)
                 .orElseThrow(() -> new ResourceNotFoundException("Company not found: " + id));
+        if (!company.isActive()) {
+            throw new IllegalArgumentException("Company is inactive: " + id);
+        }
+        return company;
     }
 }

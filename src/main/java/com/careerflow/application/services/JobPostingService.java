@@ -74,14 +74,17 @@ public class JobPostingService {
 
     private JobPosting findOwned(User actor, UUID id) {
         JobPosting posting = findEntity(id);
-        AccessPolicy.requireAdminOr(actor, posting.getCompany().getUser().getId());
+        AccessPolicy.requireAdminOrCompanyMember(actor, posting.getCompany());
         return posting;
     }
 
     private Company findOwnedCompany(User actor, UUID companyId) {
         Company company = companyRepository.findById(companyId)
                 .orElseThrow(() -> new ResourceNotFoundException("Company not found: " + companyId));
-        AccessPolicy.requireAdminOr(actor, company.getUser().getId());
+        AccessPolicy.requireAdminOrCompanyMember(actor, company);
+        if (!company.isActive()) {
+            throw new IllegalArgumentException("Company is inactive: " + companyId);
+        }
         return company;
     }
 

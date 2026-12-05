@@ -35,7 +35,10 @@ public class ChallengeService {
         UUID companyId = request.companyId();
         Company company = companyRepository.findById(companyId)
                 .orElseThrow(() -> new ResourceNotFoundException("Company not found: " + companyId));
-        AccessPolicy.requireAdminOr(actor, company.getUser().getId());
+        AccessPolicy.requireAdminOrCompanyMember(actor, company);
+        if (!company.isActive()) {
+            throw new IllegalArgumentException("Company is inactive: " + company.getId());
+        }
 
         Challenge challenge = Challenge.builder()
                 .title(request.title())
@@ -83,12 +86,14 @@ public class ChallengeService {
     public ChallengeResponse update(User actor, UUID id, ChallengeRequest request) {
         Challenge challenge = challengeRepository.findById(id)
                 .orElseThrow(() -> new ResourceNotFoundException("Challenge not found: " + id));
-        AccessPolicy.requireAdminOr(actor,
-                challenge.getCompany() != null ? challenge.getCompany().getUser().getId() : null);
+        AccessPolicy.requireAdminOrCompanyMember(actor, challenge.getCompany());
         if (challenge.getCompany() == null || !challenge.getCompany().getId().equals(request.companyId())) {
             Company company = companyRepository.findById(request.companyId())
                     .orElseThrow(() -> new ResourceNotFoundException("Company not found: " + request.companyId()));
-            AccessPolicy.requireAdminOr(actor, company.getUser().getId());
+            AccessPolicy.requireAdminOrCompanyMember(actor, company);
+        if (!company.isActive()) {
+            throw new IllegalArgumentException("Company is inactive: " + company.getId());
+        }
             challenge.setCompany(company);
             jobPostingRepository.unlinkChallengeFromOtherCompanies(challenge.getId(), company.getId());
         }
@@ -105,8 +110,7 @@ public class ChallengeService {
     public void deactivate(User actor, UUID id) {
         Challenge challenge = challengeRepository.findById(id)
                 .orElseThrow(() -> new ResourceNotFoundException("Challenge not found: " + id));
-        AccessPolicy.requireAdminOr(actor,
-                challenge.getCompany() != null ? challenge.getCompany().getUser().getId() : null);
+        AccessPolicy.requireAdminOrCompanyMember(actor, challenge.getCompany());
         challenge.setActive(false);
         challengeRepository.save(challenge);
     }
@@ -115,8 +119,7 @@ public class ChallengeService {
     public ChallengeResponse activate(User actor, UUID id) {
         Challenge challenge = challengeRepository.findById(id)
                 .orElseThrow(() -> new ResourceNotFoundException("Challenge not found: " + id));
-        AccessPolicy.requireAdminOr(actor,
-                challenge.getCompany() != null ? challenge.getCompany().getUser().getId() : null);
+        AccessPolicy.requireAdminOrCompanyMember(actor, challenge.getCompany());
         challenge.setActive(true);
         return toResponse(challenge);
     }

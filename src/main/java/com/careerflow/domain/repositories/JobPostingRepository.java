@@ -26,6 +26,10 @@ public interface JobPostingRepository extends JpaRepository<JobPosting, UUID> {
     int deactivateByCompanyOwner(@Param("userId") UUID userId);
 
     @Modifying
+    @Query("UPDATE JobPosting j SET j.active = false WHERE j.company.id = :companyId")
+    int deactivateByCompanyId(@Param("companyId") UUID companyId);
+
+    @Modifying
     @Query(value = "DELETE FROM job_posting_challenges WHERE challenge_id = :challengeId AND job_posting_id IN "
             + "(SELECT id FROM job_postings WHERE company_id <> :companyId)", nativeQuery = true)
     int unlinkChallengeFromOtherCompanies(@Param("challengeId") UUID challengeId, @Param("companyId") UUID companyId);

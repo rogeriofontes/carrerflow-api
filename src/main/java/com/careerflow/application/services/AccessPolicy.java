@@ -35,6 +35,17 @@ final class AccessPolicy {
         }
     }
 
+    static boolean isCompanyMember(User actor, Company company) {
+        return company != null && company.hasMember(actor.getId());
+    }
+
+    /** Admin, the company owner or one of its recruiters. */
+    static void requireAdminOrCompanyMember(User actor, Company company) {
+        if (!isAdmin(actor) && !isCompanyMember(actor, company)) {
+            throw new SecurityException("Access denied");
+        }
+    }
+
     /** Admins and institutions see every submission. */
     static boolean canReadAllSubmissions(User actor) {
         return isAdmin(actor) || actor.getRole() == Role.INSTITUTION;
@@ -45,10 +56,9 @@ final class AccessPolicy {
         if (canReadAllSubmissions(actor)) {
             return;
         }
-        Company company = submission.getChallenge().getCompany();
-        requireAdminOr(actor,
-                submission.getStudent().getUser().getId(),
-                company != null ? company.getUser().getId() : null);
+        if (!isCompanyMember(actor, submission.getChallenge().getCompany())) {
+            requireAdminOr(actor, submission.getStudent().getUser().getId());
+        }
     }
 
     /** Non-admins may only act on their own behalf; returns the effective user id. */

@@ -25,7 +25,7 @@ public interface SubmissionRepository extends JpaRepository<Submission, UUID> {
     @Query("SELECT COUNT(DISTINCT s.challenge.id) FROM Submission s WHERE s.student.id = :studentId")
     long countDistinctChallengesByStudentId(@Param("studentId") UUID studentId);
 
-    Page<Submission> findByStudentIdAndChallengeCompanyUserId(UUID studentId, UUID companyUserId, Pageable pageable);
+    Page<Submission> findByStudentIdAndChallengeCompanyId(UUID studentId, UUID companyId, Pageable pageable);
 
     Page<Submission> findByChallengeIdAndStudentUserId(UUID challengeId, UUID studentUserId, Pageable pageable);
 

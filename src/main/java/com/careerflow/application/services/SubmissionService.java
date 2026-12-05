@@ -11,6 +11,7 @@ import com.careerflow.domain.entities.Submission;
 import com.careerflow.domain.entities.User;
 import com.careerflow.domain.events.SubmissionCreatedEvent;
 import com.careerflow.domain.repositories.ChallengeRepository;
+import com.careerflow.domain.repositories.CompanyRepository;
 import com.careerflow.domain.repositories.StudentProfileRepository;
 import com.careerflow.domain.repositories.StarEvaluationRepository;
 import com.careerflow.domain.repositories.SubmissionRepository;
@@ -33,6 +34,7 @@ public class SubmissionService {
     private final SubmissionRepository submissionRepository;
     private final StudentProfileRepository studentProfileRepository;
     private final ChallengeRepository challengeRepository;
+    private final CompanyRepository companyRepository;
     private final ApplicationEventPublisher eventPublisher;
     private final StarEvaluationRepository evaluationRepository;
     private final StudentProfileService studentProfileService;
@@ -124,8 +126,10 @@ public class SubmissionService {
     public Page<SubmissionResponse> findByStudent(User actor, UUID studentId, Pageable pageable) {
         if (!AccessPolicy.canReadAllSubmissions(actor)) {
             if (actor.getRole() == Role.COMPANY) {
-                return submissionRepository.findByStudentIdAndChallengeCompanyUserId(studentId, actor.getId(), pageable)
-                        .map(this::toResponse);
+                return companyRepository.findByMemberUserId(actor.getId())
+                        .map(company -> submissionRepository.findByStudentIdAndChallengeCompanyId(
+                                studentId, company.getId(), pageable).map(this::toResponse))
+                        .orElse(Page.empty(pageable));
             }
             StudentProfile student = studentProfileRepository.findById(studentId)
                     .orElseThrow(() -> new ResourceNotFoundException("Student profile not found: " + studentId));
@@ -139,8 +143,7 @@ public class SubmissionService {
     public Page<SubmissionResponse> findByChallenge(User actor, UUID challengeId, Pageable pageable) {
         Challenge challenge = challengeRepository.findById(challengeId)
                 .orElseThrow(() -> new ResourceNotFoundException("Challenge not found: " + challengeId));
-        boolean owner = challenge.getCompany() != null
-                && challenge.getCompany().getUser().getId().equals(actor.getId());
+        boolean owner = AccessPolicy.isCompanyMember(actor, challenge.getCompany());
         if (owner || AccessPolicy.canReadAllSubmissions(actor)) {
             return submissionRepository.findByChallengeId(challengeId, pageable).map(this::toResponse);
         }
