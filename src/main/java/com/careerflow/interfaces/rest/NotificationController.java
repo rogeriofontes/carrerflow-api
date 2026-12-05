@@ -29,7 +29,7 @@ public class NotificationController {
     @Operation(summary = "List my notifications (newest first)")
     public ResponseEntity<Page<NotificationResponse>> findMine(@AuthenticationPrincipal UserPrincipal principal,
                                                                @RequestParam(defaultValue = "false") boolean unread,
-                                                               @PageableDefault(sort = "createdDate",
+                                                               @PageableDefault(size = 20, sort = "createdDate",
                                                                        direction = Sort.Direction.DESC)
                                                                Pageable pageable) {
         return ResponseEntity.ok(notificationService.findMine(principal.user(), unread, pageable));
