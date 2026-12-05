@@ -1,5 +1,6 @@
 package com.careerflow.domain.entities;
 
+import org.hibernate.annotations.DynamicUpdate;
 import com.careerflow.domain.entities.base.BaseEntity;
 import com.careerflow.domain.valueobjects.Role;
 import jakarta.persistence.*;
@@ -7,6 +8,7 @@ import lombok.*;
 
 @Entity
 @Table(name = "users")
+@DynamicUpdate
 @Getter
 @Setter
 @NoArgsConstructor
