@@ -32,4 +32,7 @@ public class Notification extends BaseEntity {
 
     @Column(name = "read_at")
     private LocalDateTime readAt;
+
+    @Column(name = "subject_user_id")
+    private java.util.UUID subjectUserId;
 }
