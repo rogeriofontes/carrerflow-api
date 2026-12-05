@@ -53,6 +53,9 @@ public class ResumeService {
         }
         byte[] content = readPdf(file);
         User owner = findUser(AccessPolicy.resolveTargetUser(actor, userId));
+        if (!owner.isActive()) {
+            throw new IllegalArgumentException("Account is inactive");
+        }
         if (resumeRepository.countByUserIdAndFileKeyIsNotNull(owner.getId()) >= maxResumesPerUser) {
             throw new IllegalArgumentException("Limit of " + maxResumesPerUser + " uploaded resumes reached");
         }
