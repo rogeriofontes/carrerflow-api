@@ -32,7 +32,7 @@ public class NotificationController {
                                                                @PageableDefault(size = 20, sort = "createdDate",
                                                                        direction = Sort.Direction.DESC)
                                                                Pageable pageable) {
-        return ResponseEntity.ok(notificationService.findMine(principal.user(), unread, pageable));
+        return ResponseEntity.ok(notificationService.findMine(principal.user(), unread, Pageables.stable(pageable)));
     }
 
     @GetMapping("/unread-count")

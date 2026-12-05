@@ -43,7 +43,7 @@ public class ResumeController {
     @GetMapping
     public Page<ResumeResponse> findAll(@AuthenticationPrincipal UserPrincipal principal,
                                         @RequestParam(required = false) UUID userId, Pageable pageable) {
-        return resumeService.findAll(principal.user(), userId, pageable);
+        return resumeService.findAll(principal.user(), userId, Pageables.stable(pageable));
     }
 
     @GetMapping("/{id}")

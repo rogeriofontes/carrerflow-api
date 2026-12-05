@@ -43,7 +43,7 @@ public class InterviewController {
     @GetMapping
     public Page<InterviewResponse> findAll(@AuthenticationPrincipal UserPrincipal principal,
                                            @RequestParam(required = false) UUID jobApplicationId, Pageable pageable) {
-        return interviewService.findAll(principal.user(), jobApplicationId, pageable);
+        return interviewService.findAll(principal.user(), jobApplicationId, Pageables.stable(pageable));
     }
 
     @GetMapping("/{id}")

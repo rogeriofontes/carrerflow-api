@@ -48,7 +48,7 @@ public class JobApplicationController {
                                                 @RequestParam(required = false) UUID userId,
                                                 @RequestParam(required = false) ApplicationStatus status,
                                                 Pageable pageable) {
-        return jobApplicationService.findAll(principal.user(), userId, status, pageable);
+        return jobApplicationService.findAll(principal.user(), userId, status, Pageables.stable(pageable));
     }
 
     @GetMapping("/{id}")
