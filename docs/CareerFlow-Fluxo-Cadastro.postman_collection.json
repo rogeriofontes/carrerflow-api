@@ -70,7 +70,7 @@
             ],
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"name\": \"João Silva\",\n  \"email\": \"joao@student.com\",\n  \"password\": \"senha1234\",\n  \"role\": \"STUDENT\"\n}"
+              "raw": "{\n  \"name\": \"João Silva\",\n  \"email\": \"joao@student.com\",\n  \"password\": \"senha1234\",\n  \"acceptTerms\": true,\n  \"role\": \"STUDENT\"\n}"
             },
             "url": {
               "raw": "{{baseUrl}}/auth/register",
@@ -113,7 +113,7 @@
             ],
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"name\": \"Tech Corp RH\",\n  \"email\": \"rh@empresa.com\",\n  \"password\": \"senha1234\",\n  \"role\": \"COMPANY\"\n}"
+              "raw": "{\n  \"name\": \"Tech Corp RH\",\n  \"email\": \"rh@empresa.com\",\n  \"password\": \"senha1234\",\n  \"acceptTerms\": true,\n  \"role\": \"COMPANY\"\n}"
             },
             "url": {
               "raw": "{{baseUrl}}/auth/register",

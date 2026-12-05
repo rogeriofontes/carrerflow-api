@@ -6,6 +6,8 @@ import com.careerflow.domain.valueobjects.Role;
 import jakarta.persistence.*;
 import lombok.*;
 
+import java.time.LocalDateTime;
+
 @Entity
 @Table(name = "users")
 @DynamicUpdate
@@ -37,6 +39,22 @@ public class User extends BaseEntity {
     @Column(name = "token_version", nullable = false)
     @Builder.Default
     private int tokenVersion = 0;
+
+    /** Version of the terms of use / privacy policy the user accepted (LGPD consent). */
+    @Column(name = "terms_accepted_version", length = 20)
+    private String termsAcceptedVersion;
+
+    @Column(name = "terms_accepted_at")
+    private LocalDateTime termsAcceptedAt;
+
+    /** Set when the account was anonymized at the holder's request. */
+    @Column(name = "deleted_at")
+    private LocalDateTime deletedAt;
+
+    public void acceptTerms(String version) {
+        this.termsAcceptedVersion = version;
+        this.termsAcceptedAt = LocalDateTime.now();
+    }
 
     public void changePassword(String encodedPassword) {
         this.password = encodedPassword;

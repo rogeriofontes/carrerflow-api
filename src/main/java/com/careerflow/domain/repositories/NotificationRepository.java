@@ -27,4 +27,16 @@ public interface NotificationRepository extends JpaRepository<Notification, UUID
     @Modifying
     @Query("UPDATE Notification n SET n.readAt = :now WHERE n.user.id = :userId AND n.readAt IS NULL")
     int markAllRead(@Param("userId") UUID userId, @Param("now") LocalDateTime now);
+
+    @Modifying
+    @Query("DELETE FROM Notification n WHERE n.user.id = :userId")
+    int deleteByUserId(@Param("userId") UUID userId);
+
+    /** Removes the user's name from notifications about them sent to others (e.g. companies they applied to). */
+    @Modifying
+    @Query("UPDATE Notification n SET n.message = replace(replace(n.message, :received, :receivedAnon), :changed, :changedAnon)"
+            + " WHERE n.subjectUserId = :userId")
+    int redactApplicantName(@Param("userId") UUID userId, @Param("received") String received,
+                            @Param("receivedAnon") String receivedAnon, @Param("changed") String changed,
+                            @Param("changedAnon") String changedAnon);
 }

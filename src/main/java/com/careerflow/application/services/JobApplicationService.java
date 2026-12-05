@@ -52,7 +52,7 @@ public class JobApplicationService {
         JobApplication saved = jobApplicationRepository.save(application);
         notificationService.notify(saved.getCompany().getUser(), NotificationType.APPLICATION_RECEIVED,
                 "Nova candidatura: " + saved.getPosition(),
-                applicant.getName() + " se candidatou para " + saved.getPosition() + ".");
+                applicant.getName() + " se candidatou para " + saved.getPosition() + ".", applicant.getId());
         return JobApplicationResponse.from(saved);
     }
 
@@ -115,7 +115,7 @@ public class JobApplicationService {
             notificationService.notify(recipient, NotificationType.APPLICATION_STATUS_CHANGED,
                     "Candidatura atualizada: " + application.getPosition(),
                     "A candidatura de " + application.getUser().getName() + " para " + application.getPosition()
-                            + " mudou de " + current + " para " + next + ".");
+                            + " mudou de " + current + " para " + next + ".", application.getUser().getId());
         }
         return JobApplicationResponse.from(application);
     }

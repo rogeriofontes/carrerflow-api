@@ -51,6 +51,8 @@ careerflow:
   mail:
     enabled: ${MAIL_ENABLED:false}
     from: ${MAIL_FROM:no-reply@careerflow.local}
+  legal:
+    terms-version: ${TERMS_VERSION:1.0}
   password-reset:
     token-ttl-minutes: ${PASSWORD_RESET_TTL_MINUTES:30}
     cooldown-seconds: ${PASSWORD_RESET_COOLDOWN_SECONDS:60}

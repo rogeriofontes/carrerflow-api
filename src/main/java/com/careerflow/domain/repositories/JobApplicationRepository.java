@@ -3,6 +3,7 @@ package com.careerflow.domain.repositories;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Page;
 import org.springframework.data.repository.query.Param;
+import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 import com.careerflow.domain.entities.ApplicationStatus;
 import com.careerflow.domain.entities.JobApplication;
@@ -63,4 +64,8 @@ public interface JobApplicationRepository extends JpaRepository<JobApplication, 
 
     @Query("SELECT ja.user.id FROM JobApplication ja WHERE ja.jobPosting.id = :jobPostingId")
     List<UUID> findApplicantIdsByJobPostingId(@Param("jobPostingId") UUID jobPostingId);
+
+    @Modifying
+    @Query("UPDATE JobApplication a SET a.notes = NULL, a.version = a.version + 1 WHERE a.user.id = :userId")
+    int clearNotesByUserId(@Param("userId") UUID userId);
 }

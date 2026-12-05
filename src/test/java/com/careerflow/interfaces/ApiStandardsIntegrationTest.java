@@ -71,7 +71,7 @@ class ApiStandardsIntegrationTest {
     }
 
     private String register() throws Exception {
-        String body = "{\"name\":\"u\",\"email\":\"%s@test.com\",\"password\":\"password123\",\"role\":\"STUDENT\"}"
+        String body = "{\"acceptTerms\":true,\"name\":\"u\",\"email\":\"%s@test.com\",\"password\":\"password123\",\"role\":\"STUDENT\"}"
                 .formatted(UUID.randomUUID());
         return call(post("/auth/register"), null, body, 201).get("accessToken").asText();
     }

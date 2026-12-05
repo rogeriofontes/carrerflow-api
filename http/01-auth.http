@@ -12,6 +12,7 @@ Content-Type: application/json
   "name": "João Silva",
   "email": "joao@student.com",
   "password": "senha1234",
+  "acceptTerms": true,
   "role": "STUDENT"
 }
 
@@ -31,6 +32,7 @@ Content-Type: application/json
   "name": "Tech Corp RH",
   "email": "rh@novaempresa.com",
   "password": "senha1234",
+  "acceptTerms": true,
   "role": "COMPANY"
 }
 
@@ -49,7 +51,8 @@ Content-Type: application/json
 {
   "name": "Universidade ABC",
   "email": "coord@uniabc.edu.br",
-  "password": "senha1234"
+  "password": "senha1234",
+  "acceptTerms": true
 }
 
 > {%
@@ -66,6 +69,7 @@ Content-Type: application/json
   "name": "Novo Admin",
   "email": "novo.admin@careerflow.com",
   "password": "senha1234",
+  "acceptTerms": true,
   "role": "ADMIN"
 }
 

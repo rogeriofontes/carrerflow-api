@@ -29,12 +29,21 @@ public class NotificationService {
     private static final int MAX_TITLE_LENGTH = 255;
 
     public void notify(User recipient, NotificationType type, String rawTitle, String message) {
+        notify(recipient, type, rawTitle, message, null);
+    }
+
+    public void notify(User recipient, NotificationType type, String rawTitle, String message,
+                       java.util.UUID subjectUserId) {
+        if (!recipient.isActive()) {
+            return;
+        }
         String title = rawTitle.length() > MAX_TITLE_LENGTH ? rawTitle.substring(0, MAX_TITLE_LENGTH - 3) + "..." : rawTitle;
         notificationRepository.save(Notification.builder()
                 .user(recipient)
                 .type(type)
                 .title(title)
                 .message(message)
+                .subjectUserId(subjectUserId)
                 .build());
         if (recipient.isActive()) {
             eventPublisher.publishEvent(new EmailRequestedEvent(recipient.getEmail(),

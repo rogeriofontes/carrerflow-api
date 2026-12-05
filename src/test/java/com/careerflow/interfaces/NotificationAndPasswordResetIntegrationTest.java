@@ -106,7 +106,7 @@ class NotificationAndPasswordResetIntegrationTest {
     }
 
     private JsonNode register(String email, String role) throws Exception {
-        String body = "{\"name\":\"u\",\"email\":\"%s\",\"password\":\"password123\",\"role\":\"%s\"}"
+        String body = "{\"acceptTerms\":true,\"name\":\"u\",\"email\":\"%s\",\"password\":\"password123\",\"role\":\"%s\"}"
                 .formatted(email, role);
         return call(post("/auth/register"), null, body, 201);
     }

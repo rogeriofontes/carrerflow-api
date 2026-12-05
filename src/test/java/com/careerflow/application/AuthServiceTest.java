@@ -42,7 +42,7 @@ class AuthServiceTest {
 
     @Test
     void shouldRegisterNewUser() {
-        RegisterRequest request = new RegisterRequest("Test User", "test@test.com", "password123", Role.STUDENT);
+        RegisterRequest request = new RegisterRequest("Test User", "test@test.com", "password123", Role.STUDENT, true);
 
         User savedUser = User.builder()
                 .name("Test User")
@@ -70,7 +70,7 @@ class AuthServiceTest {
 
     @Test
     void shouldThrowExceptionWhenEmailAlreadyExists() {
-        RegisterRequest request = new RegisterRequest("Test", "existing@test.com", "password123", Role.STUDENT);
+        RegisterRequest request = new RegisterRequest("Test", "existing@test.com", "password123", Role.STUDENT, true);
 
         when(userRepository.existsByEmail("existing@test.com")).thenReturn(true);
 
@@ -79,7 +79,7 @@ class AuthServiceTest {
 
     @Test
     void shouldRejectSelfRegistrationAsAdmin() {
-        RegisterRequest request = new RegisterRequest("Root", "root@test.com", "password123", Role.ADMIN);
+        RegisterRequest request = new RegisterRequest("Root", "root@test.com", "password123", Role.ADMIN, true);
 
         when(userRepository.existsByEmail(anyString())).thenReturn(false);
 
@@ -88,7 +88,7 @@ class AuthServiceTest {
 
     @Test
     void shouldDefaultToStudentWhenRoleIsMissing() {
-        RegisterRequest request = new RegisterRequest("No Role", "norole@test.com", "password123", null);
+        RegisterRequest request = new RegisterRequest("No Role", "norole@test.com", "password123", null, true);
 
         when(userRepository.existsByEmail(anyString())).thenReturn(false);
         when(passwordEncoder.encode(anyString())).thenReturn("encoded");
