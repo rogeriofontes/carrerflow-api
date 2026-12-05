@@ -131,6 +131,19 @@ ADMIN_EMAIL=admin@careerflow.com ADMIN_PASSWORD='admin123!' mvn spring-boot:run
 
 Se já existir um usuário com esse e-mail, ele é promovido a `ADMIN`. Não é possível rebaixar ou desativar o último admin ativo.
 
+## Dados de demonstração (profile `dev`)
+
+Com `SPRING_PROFILES_ACTIVE=dev` (padrão no `docker-compose`), a API cria na primeira subida um conjunto de dados de exemplo. Nunca roda em `prod`; desligue com `SEED_ENABLED=false`.
+
+| Conta | Perfil | Senha |
+|---|---|---|
+| `maria@student.com` | STUDENT, com submissão avaliada (nota 8.0) e candidatura em `INTERVIEWING` | `demo123!` |
+| `joao@student.com` | STUDENT, candidatura em `APPLIED` | `demo123!` |
+| `rh@techcorp.com` | COMPANY (TechCorp): 2 vagas e 2 desafios | `demo123!` |
+| `coord@unixyz.edu.br` | INSTITUTION (Universidade XYZ, convite `DEMOXYZ1`), com os 2 alunos vinculados | `demo123!` |
+
+A carga é ignorada se `maria@student.com` já existir.
+
 ## Score STAR
 
 O score final é calculado com pesos diferentes para cada componente:
@@ -148,7 +161,7 @@ score = (situation × 0.2) + (task × 0.2) + (action × 0.3) + (result × 0.3)
 | `DB_NAME` | careerflow-db | Nome do banco |
 | `DB_USER` | careerflow | Usuário do banco |
 | `DB_PASSWORD` | careerflow@123 | Senha do banco |
-| `SPRING_PROFILES_ACTIVE` | - | `prod` exige `DB_*` e `JWT_SECRET` (sem defaults), desliga Swagger e expõe só `health`/`info` |
+| `SPRING_PROFILES_ACTIVE` | - (`dev` no compose) | `dev` carrega dados de demonstração; `prod` exige `DB_*` e `JWT_SECRET` (sem defaults), desliga Swagger e expõe só `health`/`info` |
 | `CORS_ALLOWED_ORIGINS` | localhost:3000, localhost:5173 (vazio em `prod`) | Origens do frontend, separadas por vírgula |
 | `SWAGGER_ENABLED` | false (só em `prod`) | Reativa o Swagger em `prod` |
 | `AUTH_RATE_LIMIT` | 20 | Requisições por minuto, por IP, em `/auth/login`, `/auth/register` e `/auth/refresh` (acima → 429) |
