@@ -9,7 +9,6 @@ import com.careerflow.domain.entities.Challenge;
 import com.careerflow.domain.entities.StudentProfile;
 import com.careerflow.domain.entities.Submission;
 import com.careerflow.domain.entities.User;
-import com.careerflow.domain.events.SubmissionCreatedEvent;
 import com.careerflow.domain.repositories.ChallengeRepository;
 import com.careerflow.domain.repositories.StudentProfileRepository;
 import com.careerflow.domain.repositories.StarEvaluationRepository;
@@ -36,6 +35,7 @@ public class SubmissionService {
     private final StarEvaluationRepository evaluationRepository;
     private final StudentProfileService studentProfileService;
     private final StarEvaluationService starEvaluationService;
+    private final OutboxDispatcher outboxDispatcher;
 
     @Transactional
     public SubmissionResponse create(UUID userId, SubmissionRequest request) {
@@ -65,8 +65,7 @@ public class SubmissionService {
         log.info("Submission created: {} for challenge: {}", submission.getId(), challenge.getTitle());
 
         starEvaluationService.markPending(submission);
-        eventPublisher.publishEvent(new SubmissionCreatedEvent(
-                submission.getId(), student.getId(), challenge.getId()));
+        outboxDispatcher.enqueueStarEvaluation(submission.getId());
 
         return toResponse(submission);
     }
@@ -85,8 +84,7 @@ public class SubmissionService {
         submission.setGithubUrl(request.githubUrl());
 
         starEvaluationService.markPending(submission);
-        eventPublisher.publishEvent(new SubmissionCreatedEvent(
-                submission.getId(), submission.getStudent().getId(), submission.getChallenge().getId()));
+        outboxDispatcher.enqueueStarEvaluation(submission.getId());
         return toResponse(submission);
     }
 

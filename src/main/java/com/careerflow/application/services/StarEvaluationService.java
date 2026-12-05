@@ -10,7 +10,6 @@ import com.careerflow.domain.entities.Challenge;
 import com.careerflow.domain.entities.StarEvaluation;
 import com.careerflow.domain.entities.Submission;
 import com.careerflow.domain.events.EvaluationCompletedEvent;
-import com.careerflow.domain.events.SubmissionCreatedEvent;
 import com.careerflow.domain.repositories.StarEvaluationRepository;
 import com.careerflow.domain.repositories.SubmissionRepository;
 import lombok.RequiredArgsConstructor;
@@ -36,19 +35,7 @@ public class StarEvaluationService {
     private final ApplicationEventPublisher eventPublisher;
     private final NotificationService notificationService;
 
-    @Async
-    @TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT)
-    @Transactional(propagation = Propagation.REQUIRES_NEW)
-    public void handleSubmissionCreated(SubmissionCreatedEvent event) {
-        log.info("Processing evaluation for submission: {}", event.submissionId());
-        try {
-            evaluate(event.submissionId());
-        } catch (Exception e) {
-            log.error("Failed to evaluate submission: {}", event.submissionId(), e);
-        }
-    }
-
-    /** Calls the AI; on failure the evaluation is kept as FAILED (no score) for {@link EvaluationRetryJob}. */
+    /** Calls the AI; on failure the evaluation is kept as FAILED (no score) for the outbox retry ({@link OutboxDispatcher}). */
     @Transactional
     public StarEvaluationResponse evaluate(UUID submissionId) {
         Submission submission = submissionRepository.findById(submissionId)

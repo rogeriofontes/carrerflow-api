@@ -1,0 +1,150 @@
+package com.careerflow.application.services;
+
+import com.careerflow.application.dto.StarEvaluationResponse;
+import com.careerflow.application.exceptions.ResourceNotFoundException;
+import com.careerflow.domain.entities.EvaluationStatus;
+import com.careerflow.domain.entities.OutboxEvent;
+import com.careerflow.domain.entities.OutboxStatus;
+import com.careerflow.domain.repositories.OutboxEventRepository;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.context.ApplicationEventPublisher;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.scheduling.annotation.Async;
+import org.springframework.scheduling.annotation.Scheduled;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.PlatformTransactionManager;
+import org.springframework.transaction.annotation.Propagation;
+import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.event.TransactionPhase;
+import org.springframework.transaction.event.TransactionalEventListener;
+import org.springframework.transaction.support.TransactionTemplate;
+
+import java.time.Duration;
+import java.time.LocalDateTime;
+import java.util.List;
+import java.util.UUID;
+
+/**
+ * Transactional outbox for STAR evaluations: the event row is written in the submission's transaction, dispatched
+ * right after commit and re-polled until it succeeds or reaches the attempt limit, so no evaluation is lost.
+ */
+@Slf4j
+@Service
+public class OutboxDispatcher {
+
+    private static final int BATCH_SIZE = 20;
+
+    /** Published after the outbox row is written, to dispatch without waiting for the next poll. */
+    public record Enqueued(UUID eventId) {
+    }
+
+    private final OutboxEventRepository outboxRepository;
+    private final StarEvaluationService evaluationService;
+    private final ApplicationEventPublisher eventPublisher;
+    private final TransactionTemplate tx;
+    private final int maxAttempts;
+    private final long retryIntervalMs;
+    private final long leaseMs;
+
+    public OutboxDispatcher(OutboxEventRepository outboxRepository,
+                            StarEvaluationService evaluationService,
+                            ApplicationEventPublisher eventPublisher,
+                            PlatformTransactionManager transactionManager,
+                            @Value("${careerflow.evaluation.max-attempts:5}") int maxAttempts,
+                            @Value("${careerflow.evaluation.retry-interval-ms:300000}") long retryIntervalMs,
+                            @Value("${careerflow.evaluation.pending-timeout-ms:600000}") long leaseMs) {
+        this.outboxRepository = outboxRepository;
+        this.evaluationService = evaluationService;
+        this.eventPublisher = eventPublisher;
+        this.tx = new TransactionTemplate(transactionManager);
+        this.tx.setPropagationBehavior(TransactionTemplate.PROPAGATION_REQUIRES_NEW);
+        this.maxAttempts = maxAttempts;
+        this.retryIntervalMs = retryIntervalMs;
+        this.leaseMs = leaseMs;
+    }
+
+    /** Must run inside the caller's transaction so the event commits (or rolls back) with the business change. */
+    @Transactional(propagation = Propagation.MANDATORY)
+    public void enqueueStarEvaluation(UUID submissionId) {
+        LocalDateTime now = LocalDateTime.now();
+        OutboxEvent event = outboxRepository
+                .findByEventTypeAndAggregateIdAndStatus(OutboxEvent.STAR_EVALUATION, submissionId, OutboxStatus.PENDING)
+                .stream()
+                .filter(e -> e.getLockedUntil() == null || e.getLockedUntil().isBefore(now))
+                .findFirst()
+                .orElseGet(() -> OutboxEvent.builder()
+                        .eventType(OutboxEvent.STAR_EVALUATION)
+                        .aggregateId(submissionId)
+                        .createdAt(now)
+                        .build());
+        event.setAttempts(0);
+        event.setAvailableAt(now);
+        event.setLastError(null);
+        event = outboxRepository.save(event);
+        eventPublisher.publishEvent(new Enqueued(event.getId()));
+    }
+
+    @Async
+    @TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT)
+    public void onEnqueued(Enqueued enqueued) {
+        dispatch(enqueued.eventId(), LocalDateTime.now());
+    }
+
+    @Scheduled(fixedDelayString = "${careerflow.outbox.poll-interval-ms:10000}",
+            initialDelayString = "${careerflow.outbox.poll-interval-ms:10000}")
+    public void poll() {
+        processDue(LocalDateTime.now());
+    }
+
+    public int processDue(LocalDateTime now) {
+        List<UUID> due = outboxRepository.findDue(now, PageRequest.of(0, BATCH_SIZE));
+        due.forEach(id -> dispatch(id, now));
+        return due.size();
+    }
+
+    private void dispatch(UUID eventId, LocalDateTime now) {
+        Integer claimed = tx.execute(s -> outboxRepository.claim(eventId, now, now.plus(Duration.ofMillis(leaseMs))));
+        if (claimed == null || claimed == 0) {
+            return;
+        }
+        OutboxEvent event = outboxRepository.findById(eventId).orElseThrow();
+        String error = null;
+        try {
+            StarEvaluationResponse result = evaluationService.evaluate(event.getAggregateId());
+            if (result.status() != EvaluationStatus.COMPLETED) {
+                error = "Evaluation " + result.status();
+            }
+        } catch (ResourceNotFoundException e) {
+            log.info("Outbox event {} dropped: {}", eventId, e.getMessage());
+        } catch (RuntimeException e) {
+            log.warn("Outbox event {} failed: {}", eventId, e.getMessage());
+            error = e.getClass().getSimpleName() + ": " + e.getMessage();
+        }
+        complete(eventId, error);
+    }
+
+    private void complete(UUID eventId, String error) {
+        tx.executeWithoutResult(s -> outboxRepository.findById(eventId).ifPresent(event -> {
+            LocalDateTime now = LocalDateTime.now();
+            event.setLockedUntil(null);
+            if (error == null) {
+                event.setStatus(OutboxStatus.DONE);
+                event.setProcessedAt(now);
+                event.setLastError(null);
+            } else if (event.getAttempts() >= maxAttempts) {
+                event.setStatus(OutboxStatus.FAILED);
+                event.setProcessedAt(now);
+                event.setLastError(truncate(error));
+            } else {
+                long backoff = retryIntervalMs * (1L << Math.min(event.getAttempts() - 1, 6));
+                event.setAvailableAt(now.plus(Duration.ofMillis(backoff)));
+                event.setLastError(truncate(error));
+            }
+        }));
+    }
+
+    private static String truncate(String value) {
+        return value.length() > 500 ? value.substring(0, 500) : value;
+    }
+}
