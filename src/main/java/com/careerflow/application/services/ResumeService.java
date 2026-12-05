@@ -41,6 +41,9 @@ public class ResumeService {
     @Value("${careerflow.storage.link-ttl-seconds:300}")
     private long linkTtlSeconds;
 
+    @Value("${careerflow.storage.max-resumes-per-user:10}")
+    private long maxResumesPerUser;
+
     @Value("${careerflow.storage.max-resume-bytes:5242880}")
     private long maxResumeBytes;
 
@@ -49,8 +52,12 @@ public class ResumeService {
             throw new IllegalArgumentException("Title is required (max 180 characters)");
         }
         byte[] content = readPdf(file);
+        User owner = findUser(AccessPolicy.resolveTargetUser(actor, userId));
+        if (resumeRepository.countByUserIdAndFileKeyIsNotNull(owner.getId()) >= maxResumesPerUser) {
+            throw new IllegalArgumentException("Limit of " + maxResumesPerUser + " uploaded resumes reached");
+        }
         Resume resume = Resume.builder()
-                .user(findUser(AccessPolicy.resolveTargetUser(actor, userId)))
+                .user(owner)
                 .title(title)
                 .fileName(safeFileName(file.getOriginalFilename()))
                 .fileSize((long) content.length)

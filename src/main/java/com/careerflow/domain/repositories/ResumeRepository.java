@@ -11,6 +11,8 @@ import java.util.UUID;
 
 public interface ResumeRepository extends JpaRepository<Resume, UUID> {
 
+    long countByUserIdAndFileKeyIsNotNull(UUID userId);
+
     List<Resume> findByUserId(UUID userId);
 
     List<Resume> findByUserIdIn(Collection<UUID> userIds);
