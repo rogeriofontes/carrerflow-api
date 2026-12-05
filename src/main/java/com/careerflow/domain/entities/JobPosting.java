@@ -53,4 +53,14 @@ public class JobPosting extends BaseEntity {
     @Column(nullable = false)
     @Builder.Default
     private boolean active = true;
+
+    @ManyToMany(fetch = FetchType.LAZY)
+    @JoinTable(name = "job_posting_challenges",
+            joinColumns = @JoinColumn(name = "job_posting_id"),
+            inverseJoinColumns = @JoinColumn(name = "challenge_id"))
+    @org.hibernate.annotations.BatchSize(size = 50)
+    @Builder.Default
+    @EqualsAndHashCode.Exclude
+    @ToString.Exclude
+    private List<Challenge> challenges = new ArrayList<>();
 }

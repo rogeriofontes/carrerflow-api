@@ -41,6 +41,8 @@ public class ChallengeService {
                 .difficulty(request.difficulty())
                 .skills(request.skills())
                 .company(company)
+                .deadline(request.deadline())
+                .rubric(request.rubric())
                 .build();
 
         challenge = challengeRepository.save(challenge);
@@ -91,6 +93,8 @@ public class ChallengeService {
         challenge.setDescription(request.description());
         challenge.setDifficulty(request.difficulty());
         challenge.setSkills(new ArrayList<>(request.skills()));
+        challenge.setDeadline(request.deadline());
+        challenge.setRubric(request.rubric());
         return toResponse(challenge);
     }
 
@@ -104,6 +108,16 @@ public class ChallengeService {
         challengeRepository.save(challenge);
     }
 
+    @Transactional
+    public ChallengeResponse activate(User actor, UUID id) {
+        Challenge challenge = challengeRepository.findById(id)
+                .orElseThrow(() -> new ResourceNotFoundException("Challenge not found: " + id));
+        AccessPolicy.requireAdminOr(actor,
+                challenge.getCompany() != null ? challenge.getCompany().getUser().getId() : null);
+        challenge.setActive(true);
+        return toResponse(challenge);
+    }
+
     private ChallengeResponse toResponse(Challenge challenge) {
         return new ChallengeResponse(
                 challenge.getId(),
@@ -112,7 +126,9 @@ public class ChallengeService {
                 challenge.getDifficulty(),
                 challenge.getSkills(),
                 challenge.getCompany() != null ? challenge.getCompany().getId() : null,
-                challenge.isActive()
+                challenge.isActive(),
+                challenge.getDeadline(),
+                challenge.getRubric()
         );
     }
 }
