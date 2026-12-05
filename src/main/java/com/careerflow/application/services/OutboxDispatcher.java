@@ -72,16 +72,17 @@ public class OutboxDispatcher {
     /** Must run inside the caller's transaction so the event commits (or rolls back) with the business change. */
     @Transactional(propagation = Propagation.MANDATORY)
     public void enqueueStarEvaluation(UUID submissionId) {
-        enqueue(submissionId, LocalDateTime.now());
+        enqueue(submissionId, LocalDateTime.now(), 0);
     }
 
     /** Always a new row: an existing one may be claimed concurrently by a worker evaluating older content. */
-    private void enqueue(UUID submissionId, LocalDateTime availableAt) {
+    private void enqueue(UUID submissionId, LocalDateTime availableAt, int attempts) {
         outboxRepository.supersede(OutboxEvent.STAR_EVALUATION, submissionId, LocalDateTime.now());
         OutboxEvent event = outboxRepository.save(OutboxEvent.builder()
                 .eventType(OutboxEvent.STAR_EVALUATION)
                 .aggregateId(submissionId)
                 .availableAt(availableAt)
+                .attempts(attempts)
                 .createdAt(LocalDateTime.now())
                 .build());
         eventPublisher.publishEvent(new Enqueued(event.getId()));
@@ -92,7 +93,8 @@ public class OutboxDispatcher {
     public StarEvaluationResponse evaluateNow(UUID submissionId) {
         StarEvaluationResponse result = evaluationService.evaluate(submissionId);
         if (result.status() != EvaluationStatus.COMPLETED) {
-            enqueue(submissionId, LocalDateTime.now().plus(Duration.ofMillis(retryIntervalMs)));
+            // The manual call counts as the first attempt.
+            enqueue(submissionId, LocalDateTime.now().plus(Duration.ofMillis(retryIntervalMs)), 1);
         }
         return result;
     }
