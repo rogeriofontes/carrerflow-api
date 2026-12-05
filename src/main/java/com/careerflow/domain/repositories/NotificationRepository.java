@@ -16,9 +16,9 @@ import java.util.UUID;
 @Repository
 public interface NotificationRepository extends JpaRepository<Notification, UUID> {
 
-    Page<Notification> findByUserIdOrderByCreatedDateDesc(UUID userId, Pageable pageable);
+    Page<Notification> findByUserId(UUID userId, Pageable pageable);
 
-    Page<Notification> findByUserIdAndReadAtIsNullOrderByCreatedDateDesc(UUID userId, Pageable pageable);
+    Page<Notification> findByUserIdAndReadAtIsNull(UUID userId, Pageable pageable);
 
     long countByUserIdAndReadAtIsNull(UUID userId);
 

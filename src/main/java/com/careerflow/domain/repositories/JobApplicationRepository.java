@@ -15,6 +15,17 @@ public interface JobApplicationRepository extends JpaRepository<JobApplication, 
 
     List<JobApplication> findByUserId(UUID userId);
 
+    Page<JobApplication> findByUserId(UUID userId, Pageable pageable);
+
+    Page<JobApplication> findByUserIdAndApplicationStatus(UUID userId, ApplicationStatus status, Pageable pageable);
+
+    Page<JobApplication> findByCompanyId(UUID companyId, Pageable pageable);
+
+    Page<JobApplication> findByCompanyIdAndApplicationStatus(UUID companyId, ApplicationStatus status,
+                                                             Pageable pageable);
+
+    Page<JobApplication> findByApplicationStatus(ApplicationStatus status, Pageable pageable);
+
     List<JobApplication> findByUserIdAndApplicationStatus(UUID userId, ApplicationStatus status);
 
     List<JobApplication> findByCompanyId(UUID companyId);

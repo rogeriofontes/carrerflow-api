@@ -1,5 +1,7 @@
 package com.careerflow.interfaces.rest;
 
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Page;
 import com.careerflow.application.dto.UpdateApplicationStatusRequest;
 import com.careerflow.application.dto.JobApplicationRequest;
 import com.careerflow.application.dto.JobApplicationResponse;
@@ -42,9 +44,11 @@ public class JobApplicationController {
     }
 
     @GetMapping
-    public List<JobApplicationResponse> findAll(@AuthenticationPrincipal UserPrincipal principal, @RequestParam(required = false) UUID userId,
-                                                @RequestParam(required = false) ApplicationStatus status) {
-        return jobApplicationService.findAll(principal.user(), userId, status);
+    public Page<JobApplicationResponse> findAll(@AuthenticationPrincipal UserPrincipal principal,
+                                                @RequestParam(required = false) UUID userId,
+                                                @RequestParam(required = false) ApplicationStatus status,
+                                                Pageable pageable) {
+        return jobApplicationService.findAll(principal.user(), userId, status, Pageables.stable(pageable));
     }
 
     @GetMapping("/{id}")

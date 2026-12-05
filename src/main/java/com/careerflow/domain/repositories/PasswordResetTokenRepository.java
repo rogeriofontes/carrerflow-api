@@ -16,6 +16,8 @@ public interface PasswordResetTokenRepository extends JpaRepository<PasswordRese
 
     Optional<PasswordResetToken> findByTokenHash(String tokenHash);
 
+    boolean existsByUserIdAndCreatedDateAfter(UUID userId, LocalDateTime after);
+
     /** Atomically consumes the token; returns 0 if it was already used (single use under concurrency). */
     @Modifying(clearAutomatically = true, flushAutomatically = true)
     @Query("UPDATE PasswordResetToken t SET t.usedAt = :now WHERE t.id = :id AND t.usedAt IS NULL"

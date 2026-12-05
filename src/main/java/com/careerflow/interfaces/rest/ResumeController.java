@@ -1,5 +1,7 @@
 package com.careerflow.interfaces.rest;
 
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Page;
 import com.careerflow.application.dto.ResumeRequest;
 import com.careerflow.application.dto.ResumeResponse;
 import com.careerflow.application.services.ResumeService;
@@ -39,8 +41,9 @@ public class ResumeController {
     }
 
     @GetMapping
-    public List<ResumeResponse> findAll(@AuthenticationPrincipal UserPrincipal principal, @RequestParam(required = false) UUID userId) {
-        return resumeService.findAll(principal.user(), userId);
+    public Page<ResumeResponse> findAll(@AuthenticationPrincipal UserPrincipal principal,
+                                        @RequestParam(required = false) UUID userId, Pageable pageable) {
+        return resumeService.findAll(principal.user(), userId, Pageables.stable(pageable));
     }
 
     @GetMapping("/{id}")

@@ -199,5 +199,19 @@ na desistência), entrevista agendada/atualizada (candidato) e avaliação STAR 
 | `MAIL_FROM` | `no-reply@careerflow.local` | Remetente |
 | `FRONTEND_URL` | `http://localhost:5173` | Base do link de redefinição de senha |
 | `PASSWORD_RESET_TTL_MINUTES` | `30` | Validade do token (uso único) |
+| `PASSWORD_RESET_COOLDOWN_SECONDS` | `60` | Intervalo mínimo entre e-mails de recuperação para o mesmo usuário |
 
 No `docker compose`, os e-mails caem no Mailpit: http://localhost:8025.
+
+## Convenções da API
+
+- **Listas paginadas:** todas as listagens aceitam `?page=0&size=20&sort=campo,desc` (máximo de 100 por página); campo inexistente devolve 400. Em candidaturas, ordene pela etapa com `sort=applicationStatus` (`status` é o estado do registro).
+  e devolvem um objeto `Page` (`content`, `totalElements`, `totalPages`, `number`, `size`).
+- **Erros:** toda resposta 4xx/5xx, inclusive 401, 403 e 429 vindos dos filtros de segurança, tem o mesmo formato:
+
+```json
+{"status":400,"error":"Bad Request","message":"Validation failed","path":"/api/v1/auth/register",
+ "timestamp":"2026-12-04T18:00:00","fieldErrors":{"email":"Email is required"}}
+```
+
+`fieldErrors` só aparece em erros de validação.

@@ -40,12 +40,18 @@ public class PasswordResetService {
     @Value("${careerflow.password-reset.token-ttl-minutes:30}")
     private long tokenTtlMinutes;
 
+    @Value("${careerflow.password-reset.cooldown-seconds:60}")
+    private long cooldownSeconds;
+
     @Value("${careerflow.frontend-url:http://localhost:5173}")
     private String frontendUrl;
 
     public void requestReset(String email) {
         userRepository.findByEmail(email.trim())
                 .filter(User::isActive)
+                .filter(u -> userRepository.lockById(u.getId()) > 0)
+                .filter(u -> !tokenRepository.existsByUserIdAndCreatedDateAfter(
+                        u.getId(), LocalDateTime.now().minusSeconds(cooldownSeconds)))
                 .ifPresent(this::issueToken);
     }
 

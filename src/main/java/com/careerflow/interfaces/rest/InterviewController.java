@@ -1,5 +1,7 @@
 package com.careerflow.interfaces.rest;
 
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Page;
 import com.careerflow.application.dto.InterviewRequest;
 import com.careerflow.application.dto.InterviewResponse;
 import com.careerflow.application.services.InterviewService;
@@ -39,8 +41,9 @@ public class InterviewController {
     }
 
     @GetMapping
-    public List<InterviewResponse> findAll(@AuthenticationPrincipal UserPrincipal principal, @RequestParam(required = false) UUID jobApplicationId) {
-        return interviewService.findAll(principal.user(), jobApplicationId);
+    public Page<InterviewResponse> findAll(@AuthenticationPrincipal UserPrincipal principal,
+                                           @RequestParam(required = false) UUID jobApplicationId, Pageable pageable) {
+        return interviewService.findAll(principal.user(), jobApplicationId, Pageables.stable(pageable));
     }
 
     @GetMapping("/{id}")

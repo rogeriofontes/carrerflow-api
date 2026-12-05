@@ -1,5 +1,7 @@
 package com.careerflow.application.services;
 
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Page;
 import com.careerflow.domain.entities.NotificationType;
 import com.careerflow.application.dto.JobApplicationRequest;
 import com.careerflow.application.dto.JobApplicationResponse;
@@ -124,29 +126,29 @@ public class JobApplicationService {
     }
 
     @Transactional(readOnly = true)
-    public List<JobApplicationResponse> findAll(User actor, UUID userId, ApplicationStatus status) {
-        List<JobApplication> result;
+    public Page<JobApplicationResponse> findAll(User actor, UUID userId, ApplicationStatus status, Pageable pageable) {
+        Page<JobApplication> result;
         if (actor.getRole() == Role.COMPANY && userId == null) {
             UUID companyId = companyRepository.findByUserId(actor.getId()).map(Company::getId).orElse(null);
             if (companyId == null) {
-                return List.of();
+                return Page.empty(pageable);
             }
             result = status != null
-                    ? jobApplicationRepository.findByCompanyIdAndApplicationStatus(companyId, status)
-                    : jobApplicationRepository.findByCompanyId(companyId);
+                    ? jobApplicationRepository.findByCompanyIdAndApplicationStatus(companyId, status, pageable)
+                    : jobApplicationRepository.findByCompanyId(companyId, pageable);
         } else {
             UUID effectiveUserId = AccessPolicy.isAdmin(actor) ? userId : AccessPolicy.resolveTargetUser(actor, userId);
             if (effectiveUserId != null) {
                 result = status != null
-                        ? jobApplicationRepository.findByUserIdAndApplicationStatus(effectiveUserId, status)
-                        : jobApplicationRepository.findByUserId(effectiveUserId);
+                        ? jobApplicationRepository.findByUserIdAndApplicationStatus(effectiveUserId, status, pageable)
+                        : jobApplicationRepository.findByUserId(effectiveUserId, pageable);
             } else {
                 result = status != null
-                        ? jobApplicationRepository.findByApplicationStatus(status)
-                        : jobApplicationRepository.findAll();
+                        ? jobApplicationRepository.findByApplicationStatus(status, pageable)
+                        : jobApplicationRepository.findAll(pageable);
             }
         }
-        return result.stream().map(JobApplicationResponse::from).toList();
+        return result.map(JobApplicationResponse::from);
     }
 
     public void delete(User actor, UUID id) {

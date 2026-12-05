@@ -1,5 +1,7 @@
 package com.careerflow.application.services;
 
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Page;
 import com.careerflow.application.dto.ResumeRequest;
 import com.careerflow.application.dto.ResumeResponse;
 import com.careerflow.application.exceptions.ResourceNotFoundException;
@@ -47,12 +49,12 @@ public class ResumeService {
     }
 
     @Transactional(readOnly = true)
-    public List<ResumeResponse> findAll(User actor, UUID userId) {
+    public Page<ResumeResponse> findAll(User actor, UUID userId, Pageable pageable) {
         UUID effectiveUserId = AccessPolicy.isAdmin(actor) ? userId : AccessPolicy.resolveTargetUser(actor, userId);
-        List<Resume> result = effectiveUserId != null
-                ? resumeRepository.findByUserId(effectiveUserId)
-                : resumeRepository.findAll();
-        return result.stream().map(ResumeResponse::from).toList();
+        Page<Resume> result = effectiveUserId != null
+                ? resumeRepository.findByUserId(effectiveUserId, pageable)
+                : resumeRepository.findAll(pageable);
+        return result.map(ResumeResponse::from);
     }
 
     public void delete(User actor, UUID id) {
