@@ -137,7 +137,7 @@ Com `SPRING_PROFILES_ACTIVE=dev` (padrão no `docker-compose`), a API cria na pr
 
 | Conta | Perfil | Senha |
 |---|---|---|
-| `maria@student.com` | STUDENT, com submissão avaliada (nota 8.0) e candidatura em `INTERVIEWING` | `demo123!` |
+| `maria@student.com` | STUDENT, com submissão avaliada (nota ~8.0) e candidatura em `INTERVIEWING` | `demo123!` |
 | `joao@student.com` | STUDENT, candidatura em `APPLIED` | `demo123!` |
 | `rh@techcorp.com` | COMPANY (TechCorp): 2 vagas e 2 desafios | `demo123!` |
 | `coord@unixyz.edu.br` | INSTITUTION (Universidade XYZ, convite `DEMOXYZ1`), com os 2 alunos vinculados | `demo123!` |

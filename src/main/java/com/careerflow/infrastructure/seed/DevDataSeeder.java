@@ -93,11 +93,12 @@ public class DevDataSeeder implements ApplicationRunner {
                 .action("Implementei a API com Spring Boot, JWT e PostgreSQL, com testes de integração.")
                 .result("A API atendeu 300 alunos no semestre, sem incidentes.")
                 .githubUrl("https://github.com/example/tcc-api").build());
+        Double finalScore = StarEvaluation.calculateFinalScore(8.0, 7.5, 8.5, 8.0);
         starEvaluationRepository.save(StarEvaluation.builder().submission(submission)
-                .situationScore(8.0).taskScore(7.5).actionScore(8.5).resultScore(8.0).finalScore(8.0)
+                .situationScore(8.0).taskScore(7.5).actionScore(8.5).resultScore(8.0).finalScore(finalScore)
                 .feedback("Boa descrição das ações; detalhe mais as métricas de resultado.")
                 .evaluationStatus(EvaluationStatus.COMPLETED).attempts(1).evaluatedAt(LocalDateTime.now()).build());
-        maria.setOverallScore(8.0);
+        maria.setOverallScore(finalScore);
         maria.setChallengesCompleted(1);
         studentProfileRepository.save(maria);
 
