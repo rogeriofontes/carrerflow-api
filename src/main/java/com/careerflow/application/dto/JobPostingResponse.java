@@ -1,5 +1,6 @@
 package com.careerflow.application.dto;
 
+import com.careerflow.domain.entities.Challenge;
 import com.careerflow.domain.entities.EmploymentType;
 import com.careerflow.domain.entities.JobPosting;
 import com.careerflow.domain.entities.WorkMode;
@@ -22,7 +23,8 @@ public record JobPostingResponse(
         BigDecimal salaryMax,
         List<String> skills,
         boolean active,
-        LocalDateTime createdAt
+        LocalDateTime createdAt,
+        List<UUID> challengeIds
 ) {
 
     public static JobPostingResponse from(JobPosting posting) {
@@ -39,7 +41,8 @@ public record JobPostingResponse(
                 posting.getSalaryMax(),
                 List.copyOf(posting.getSkills()),
                 posting.isActive(),
-                posting.getCreatedDate()
+                posting.getCreatedDate(),
+                posting.getChallenges().stream().map(Challenge::getId).toList()
         );
     }
 }

@@ -73,6 +73,14 @@ public class ChallengeController {
         return ResponseEntity.ok(challengeService.update(principal.user(), id, request));
     }
 
+    @PatchMapping("/{id}/activate")
+    @PreAuthorize("hasRole('COMPANY') or hasRole('ADMIN')")
+    @Operation(summary = "Reactivate a deactivated challenge")
+    public ResponseEntity<ChallengeResponse> activate(@AuthenticationPrincipal UserPrincipal principal,
+                                                      @PathVariable UUID id) {
+        return ResponseEntity.ok(challengeService.activate(principal.user(), id));
+    }
+
     @DeleteMapping("/{id}")
     @PreAuthorize("hasRole('COMPANY') or hasRole('ADMIN')")
     @Operation(summary = "Deactivate a challenge")

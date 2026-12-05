@@ -22,6 +22,7 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.time.LocalDateTime;
 import java.util.UUID;
 
 @Service
@@ -47,6 +48,7 @@ public class SubmissionService {
         if (!challenge.isActive()) {
             throw new IllegalArgumentException("Challenge is no longer active: " + challenge.getId());
         }
+        challenge.requireBeforeDeadline(LocalDateTime.now());
         if (submissionRepository.existsByStudentIdAndChallengeId(student.getId(), challenge.getId())) {
             throw new IllegalArgumentException("Already submitted to this challenge; update the existing submission instead");
         }
@@ -78,6 +80,7 @@ public class SubmissionService {
         if (!submission.getChallenge().getId().equals(request.challengeId())) {
             throw new IllegalArgumentException("The challenge of a submission cannot be changed");
         }
+        submission.getChallenge().requireBeforeDeadline(LocalDateTime.now());
         submission.setSituation(request.situation());
         submission.setTask(request.task());
         submission.setAction(request.action());

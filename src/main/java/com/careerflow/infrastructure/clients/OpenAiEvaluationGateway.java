@@ -67,6 +67,7 @@ public class OpenAiEvaluationGateway implements AiEvaluationGateway {
                 Description: %s
                 Required Skills: %s
                 Difficulty: %s
+                Company rubric: %s
                 
                 STAR Submission:
                 - Situation: %s
@@ -80,6 +81,7 @@ public class OpenAiEvaluationGateway implements AiEvaluationGateway {
                 challenge.getDescription(),
                 String.join(", ", challenge.getSkills()),
                 challenge.getDifficulty(),
+                challenge.getRubric() != null && !challenge.getRubric().isBlank() ? challenge.getRubric() : "none",
                 submission.getSituation(),
                 submission.getTask(),
                 submission.getAction(),

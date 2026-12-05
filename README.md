@@ -104,10 +104,11 @@ mvn test
 | POST | `/students/me/institution` | Vincular-se a uma instituição com `{"inviteCode"}` | STUDENT |
 | DELETE | `/students/me/institution` | Desvincular-se da instituição | STUDENT |
 | GET | `/challenges` | Listar desafios | Público |
-| POST | `/challenges` | Criar desafio | COMPANY/ADMIN |
+| POST | `/challenges` | Criar desafio (`deadline` e `rubric` opcionais; submissões após o prazo recebem 400; a rubrica vai para a avaliação por IA) | COMPANY/ADMIN |
 | PUT | `/challenges/{id}` | Editar desafio | Empresa dona/ADMIN |
+| PATCH | `/challenges/{id}/activate` | Reativar desafio desativado | Empresa dona/ADMIN |
 | GET | `/job-postings` | Listar vagas ativas (`companyId`, `skills`) | Público |
-| POST/PUT/DELETE | `/job-postings[/{id}]` | Criar, editar e desativar vaga | Empresa dona/ADMIN |
+| POST/PUT/DELETE | `/job-postings[/{id}]` | Criar, editar e desativar vaga (`challengeIds`: desafios ativos da mesma empresa; omitido mantém, `[]` remove) | Empresa dona/ADMIN |
 | POST | `/job-applications` | Candidatar-se (`jobPostingId`, ou `companyId` + `position`); nasce `APPLIED` | Autenticado |
 | PATCH | `/job-applications/{id}/status` | Empresa: `SCREENING`/`INTERVIEWING`/`OFFER`/`REJECTED`; candidato: `WITHDRAWN` | Empresa da vaga/candidato/ADMIN |
 | POST/PUT/DELETE | `/interviews[/{id}]` | Gerenciar entrevistas (candidato só consulta) | Empresa da candidatura/ADMIN |
