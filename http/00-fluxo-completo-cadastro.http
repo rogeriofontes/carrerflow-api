@@ -18,6 +18,7 @@ Content-Type: application/json
   "name": "João Silva",
   "email": "joao@student.com",
   "password": "senha1234",
+  "acceptTerms": true,
   "role": "STUDENT"
 }
 
@@ -38,6 +39,7 @@ Content-Type: application/json
   "name": "TechCorp RH",
   "email": "rh@novaempresa.com",
   "password": "senha1234",
+  "acceptTerms": true,
   "role": "COMPANY"
 }
 

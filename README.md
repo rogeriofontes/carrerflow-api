@@ -222,3 +222,17 @@ No `docker compose`, os e-mails caem no Mailpit: http://localhost:8025.
 PostgreSQL real via Testcontainers (é pulado se não houver Docker). O relatório JaCoCo fica em
 `target/site/jacoco/index.html`; no CI ele é publicado como artefato `jacoco-report`, e o percentual de linhas
 aparece no resumo do job. O build falha se a cobertura de linhas cair abaixo de 65% (`jacoco.minimum.line`).
+
+## Privacidade (LGPD)
+
+- **Consentimento:** `POST /auth/register` exige `"acceptTerms": true`. A versão aceita (`TERMS_VERSION`, padrão `1.0`)
+  e a data ficam no usuário. `GET /users/me/consent` mostra a versão aceita e se está atualizada;
+  `POST /users/me/consent` aceita a versão vigente (contas antigas ou após mudança dos termos).
+- **Portabilidade:** `GET /users/me/export` devolve em JSON todos os dados do titular: conta, perfil, submissões com
+  avaliações, empresa ou instituição, currículos, candidaturas, entrevistas e notificações.
+- **Eliminação:** `DELETE /users/me` com `{"currentPassword": "..."}`, ou `DELETE /users/{id}/personal-data` pelo admin.
+  - **Apagados:** perfil de estudante, submissões, avaliações, currículos, notificações e links de recuperação.
+  - **Anonimizados:** nome e e-mail. A conta é desativada e todas as sessões caem.
+  - **Mantidos:** as candidaturas continuam, sem notas, para preservar o histórico e os indicadores de empresas e
+    instituições. Empresas e instituições (pessoas jurídicas) também ficam. O e-mail pode ser usado de novo num novo
+    cadastro.

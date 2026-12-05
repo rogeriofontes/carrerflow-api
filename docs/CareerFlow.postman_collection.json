@@ -23,7 +23,7 @@
             "header": [{ "key": "Content-Type", "value": "application/json" }],
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"name\": \"João Silva\",\n  \"email\": \"joao@student.com\",\n  \"password\": \"password123\",\n  \"role\": \"STUDENT\"\n}"
+              "raw": "{\n  \"name\": \"João Silva\",\n  \"email\": \"joao@student.com\",\n  \"password\": \"password123\",\n  \"acceptTerms\": true,\n  \"role\": \"STUDENT\"\n}"
             },
             "url": { "raw": "{{baseUrl}}/auth/register", "host": ["{{baseUrl}}"], "path": ["auth", "register"] }
           },
@@ -41,7 +41,7 @@
             "header": [{ "key": "Content-Type", "value": "application/json" }],
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"name\": \"Tech Corp RH\",\n  \"email\": \"rh@newcompany.com\",\n  \"password\": \"password123\",\n  \"role\": \"COMPANY\"\n}"
+              "raw": "{\n  \"name\": \"Tech Corp RH\",\n  \"email\": \"rh@newcompany.com\",\n  \"password\": \"password123\",\n  \"acceptTerms\": true,\n  \"role\": \"COMPANY\"\n}"
             },
             "url": { "raw": "{{baseUrl}}/auth/register", "host": ["{{baseUrl}}"], "path": ["auth", "register"] }
           }
