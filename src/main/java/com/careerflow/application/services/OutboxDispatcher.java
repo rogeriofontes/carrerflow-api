@@ -6,6 +6,7 @@ import com.careerflow.domain.entities.EvaluationStatus;
 import com.careerflow.domain.entities.OutboxEvent;
 import com.careerflow.domain.entities.OutboxStatus;
 import com.careerflow.domain.repositories.OutboxEventRepository;
+import com.careerflow.domain.repositories.StarEvaluationRepository;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.ApplicationEventPublisher;
@@ -41,6 +42,7 @@ public class OutboxDispatcher {
 
     private final OutboxEventRepository outboxRepository;
     private final StarEvaluationService evaluationService;
+    private final StarEvaluationRepository evaluationRepository;
     private final ApplicationEventPublisher eventPublisher;
     private final TransactionTemplate tx;
     private final int maxAttempts;
@@ -49,6 +51,7 @@ public class OutboxDispatcher {
 
     public OutboxDispatcher(OutboxEventRepository outboxRepository,
                             StarEvaluationService evaluationService,
+                            StarEvaluationRepository evaluationRepository,
                             ApplicationEventPublisher eventPublisher,
                             PlatformTransactionManager transactionManager,
                             @Value("${careerflow.evaluation.max-attempts:5}") int maxAttempts,
@@ -56,6 +59,7 @@ public class OutboxDispatcher {
                             @Value("${careerflow.evaluation.pending-timeout-ms:600000}") long leaseMs) {
         this.outboxRepository = outboxRepository;
         this.evaluationService = evaluationService;
+        this.evaluationRepository = evaluationRepository;
         this.eventPublisher = eventPublisher;
         this.tx = new TransactionTemplate(transactionManager);
         this.tx.setPropagationBehavior(TransactionTemplate.PROPAGATION_REQUIRES_NEW);
@@ -105,6 +109,13 @@ public class OutboxDispatcher {
             return;
         }
         OutboxEvent event = outboxRepository.findById(eventId).orElseThrow();
+        boolean alreadyCompleted = evaluationRepository.findBySubmissionId(event.getAggregateId())
+                .map(e -> e.getEvaluationStatus() == EvaluationStatus.COMPLETED).orElse(false);
+        if (alreadyCompleted) {
+            // markPending runs with every enqueue, so COMPLETED means the latest content was already graded.
+            complete(eventId, null);
+            return;
+        }
         String error = null;
         try {
             StarEvaluationResponse result = evaluationService.evaluate(event.getAggregateId());
