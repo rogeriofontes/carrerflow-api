@@ -136,9 +136,18 @@ public class OutboxDispatcher {
             if (result.status() != EvaluationStatus.COMPLETED) {
                 error = "Evaluation " + result.status();
             }
-        } catch (ResourceNotFoundException | ObjectOptimisticLockingFailureException e) {
-            // Submission deleted, or edited/graded concurrently: a newer event owns the current content.
+        } catch (ResourceNotFoundException e) {
             log.info("Outbox event {} dropped: {}", eventId, e.getMessage());
+        } catch (ObjectOptimisticLockingFailureException e) {
+            // Concurrent edit or grading: done only if the grade is in or a newer event owns the current content.
+            boolean handledElsewhere = evaluationRepository.findBySubmissionId(event.getAggregateId())
+                    .map(ev -> ev.getEvaluationStatus() == EvaluationStatus.COMPLETED).orElse(true)
+                    || outboxRepository.existsByEventTypeAndAggregateIdAndStatusAndCreatedAtAfter(
+                            event.getEventType(), event.getAggregateId(), OutboxStatus.PENDING, event.getCreatedAt());
+            if (!handledElsewhere) {
+                error = "Concurrent evaluation conflict";
+            }
+            log.info("Outbox event {} conflicted (handled elsewhere: {})", eventId, handledElsewhere);
         } catch (RuntimeException e) {
             log.warn("Outbox event {} failed: {}", eventId, e.getMessage());
             error = e.getClass().getSimpleName() + ": " + e.getMessage();

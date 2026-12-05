@@ -27,6 +27,9 @@ public interface OutboxEventRepository extends JpaRepository<OutboxEvent, UUID> 
 
     long countByStatus(OutboxStatus status);
 
+    boolean existsByEventTypeAndAggregateIdAndStatusAndCreatedAtAfter(String eventType, UUID aggregateId,
+                                                                      OutboxStatus status, LocalDateTime createdAt);
+
     /** Closes older unclaimed events of the same aggregate; claimed ones are left to their worker. */
     @Modifying(flushAutomatically = true)
     @Query("UPDATE OutboxEvent e SET e.status = com.careerflow.domain.entities.OutboxStatus.DONE, e.processedAt = :now,"
