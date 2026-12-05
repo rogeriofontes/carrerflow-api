@@ -45,8 +45,8 @@ public class NotificationService {
     @Transactional(readOnly = true)
     public Page<NotificationResponse> findMine(User actor, boolean unreadOnly, Pageable pageable) {
         Page<Notification> page = unreadOnly
-                ? notificationRepository.findByUserIdAndReadAtIsNullOrderByCreatedDateDesc(actor.getId(), pageable)
-                : notificationRepository.findByUserIdOrderByCreatedDateDesc(actor.getId(), pageable);
+                ? notificationRepository.findByUserIdAndReadAtIsNull(actor.getId(), pageable)
+                : notificationRepository.findByUserId(actor.getId(), pageable);
         return page.map(NotificationResponse::from);
     }
 

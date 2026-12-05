@@ -8,6 +8,8 @@ import io.swagger.v3.oas.annotations.tags.Tag;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
+import org.springframework.data.web.PageableDefault;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
@@ -27,6 +29,8 @@ public class NotificationController {
     @Operation(summary = "List my notifications (newest first)")
     public ResponseEntity<Page<NotificationResponse>> findMine(@AuthenticationPrincipal UserPrincipal principal,
                                                                @RequestParam(defaultValue = "false") boolean unread,
+                                                               @PageableDefault(sort = "createdDate",
+                                                                       direction = Sort.Direction.DESC)
                                                                Pageable pageable) {
         return ResponseEntity.ok(notificationService.findMine(principal.user(), unread, pageable));
     }
