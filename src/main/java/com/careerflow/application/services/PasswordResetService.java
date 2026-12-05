@@ -49,6 +49,7 @@ public class PasswordResetService {
     public void requestReset(String email) {
         userRepository.findByEmail(email.trim())
                 .filter(User::isActive)
+                .filter(u -> userRepository.lockById(u.getId()) > 0)
                 .filter(u -> !tokenRepository.existsByUserIdAndCreatedDateAfter(
                         u.getId(), LocalDateTime.now().minusSeconds(cooldownSeconds)))
                 .ifPresent(this::issueToken);
