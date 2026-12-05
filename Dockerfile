@@ -7,7 +7,7 @@ COPY src ./src
 RUN ./mvnw -B -q package -DskipTests
 
 FROM eclipse-temurin:21-jre-alpine
-RUN addgroup -S app && adduser -S app -G app
+RUN addgroup -S app && adduser -S app -G app && mkdir -p /app/data/resumes && chown -R app:app /app/data
 WORKDIR /app
 COPY --from=build /app/target/*.jar app.jar
 USER app
