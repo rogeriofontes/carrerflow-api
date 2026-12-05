@@ -8,6 +8,7 @@ import com.careerflow.domain.entities.Company;
 import com.careerflow.domain.entities.User;
 import com.careerflow.domain.repositories.ChallengeRepository;
 import com.careerflow.domain.repositories.CompanyRepository;
+import com.careerflow.domain.repositories.JobPostingRepository;
 import com.careerflow.domain.valueobjects.Difficulty;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -27,6 +28,7 @@ public class ChallengeService {
 
     private final ChallengeRepository challengeRepository;
     private final CompanyRepository companyRepository;
+    private final JobPostingRepository jobPostingRepository;
 
     @Transactional
     public ChallengeResponse create(User actor, ChallengeRequest request) {
@@ -88,6 +90,7 @@ public class ChallengeService {
                     .orElseThrow(() -> new ResourceNotFoundException("Company not found: " + request.companyId()));
             AccessPolicy.requireAdminOr(actor, company.getUser().getId());
             challenge.setCompany(company);
+            jobPostingRepository.unlinkChallengeFromOtherCompanies(challenge.getId(), company.getId());
         }
         challenge.setTitle(request.title());
         challenge.setDescription(request.description());

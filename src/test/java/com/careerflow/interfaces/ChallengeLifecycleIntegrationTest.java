@@ -83,6 +83,10 @@ class ChallengeLifecycleIntegrationTest {
                 .andExpect(jsonPath("$.challengeIds[0]").value(open)));
         call(put("/job-postings/" + postingId), companyToken, posting(company.getId(), null))
                 .andExpect(status().isOk()).andExpect(jsonPath("$.challengeIds[0]").value(open));
+        User admin = user(Role.ADMIN);
+        call(put("/challenges/" + open), token(admin), challenge(other.getId(), null, null)).andExpect(status().isOk());
+        mockMvc.perform(get("/job-postings/" + postingId))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.challengeIds.length()").value(0));
         call(put("/job-postings/" + postingId), companyToken, posting(company.getId(), List.of()))
                 .andExpect(status().isOk()).andExpect(jsonPath("$.challengeIds.length()").value(0));
         mockMvc.perform(get("/job-postings/" + postingId)).andExpect(status().isOk());
