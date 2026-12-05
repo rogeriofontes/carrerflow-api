@@ -66,6 +66,6 @@ public interface JobApplicationRepository extends JpaRepository<JobApplication, 
     List<UUID> findApplicantIdsByJobPostingId(@Param("jobPostingId") UUID jobPostingId);
 
     @Modifying
-    @Query("UPDATE JobApplication a SET a.notes = NULL WHERE a.user.id = :userId")
+    @Query("UPDATE JobApplication a SET a.notes = NULL, a.version = a.version + 1 WHERE a.user.id = :userId")
     int clearNotesByUserId(@Param("userId") UUID userId);
 }
