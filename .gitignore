@@ -24,3 +24,4 @@ Thumbs.db
 ### Maven ###
 log/
 *.log
+data/

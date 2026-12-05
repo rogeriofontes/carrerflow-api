@@ -29,6 +29,17 @@ public class Resume extends BaseEntity {
     @Column(nullable = false, length = 180)
     private String title;
 
-    @Column(name = "content_url", nullable = false, length = 500)
+    /** External link; null for uploaded PDFs. */
+    @Column(name = "content_url", length = 500)
     private String contentUrl;
+
+    /** Storage key of the uploaded PDF; never exposed. */
+    @Column(name = "file_key", length = 100)
+    private String fileKey;
+
+    @Column(name = "file_name")
+    private String fileName;
+
+    @Column(name = "file_size")
+    private Long fileSize;
 }
