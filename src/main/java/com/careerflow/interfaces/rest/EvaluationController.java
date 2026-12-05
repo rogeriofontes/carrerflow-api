@@ -20,6 +20,7 @@ import java.util.UUID;
 public class EvaluationController {
 
     private final StarEvaluationService evaluationService;
+    private final com.careerflow.application.services.OutboxDispatcher outboxDispatcher;
 
     @GetMapping("/submission/{submissionId}")
     @Operation(summary = "Get evaluation by submission ID")
@@ -32,6 +33,6 @@ public class EvaluationController {
     @PreAuthorize("hasRole('ADMIN')")
     @Operation(summary = "Trigger manual evaluation (Admin only)")
     public ResponseEntity<StarEvaluationResponse> evaluate(@PathVariable UUID submissionId) {
-        return ResponseEntity.ok(evaluationService.evaluate(submissionId));
+        return ResponseEntity.ok(outboxDispatcher.evaluateNow(submissionId));
     }
 }

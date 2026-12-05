@@ -3,7 +3,9 @@ package com.careerflow.interfaces;
 import com.careerflow.application.dto.StarEvaluationResponse;
 import com.careerflow.application.exceptions.AiEvaluationUnavailableException;
 import com.careerflow.application.gateways.AiEvaluationGateway;
-import com.careerflow.application.services.EvaluationRetryJob;
+import com.careerflow.application.services.OutboxDispatcher;
+import com.careerflow.domain.entities.OutboxStatus;
+import com.careerflow.domain.repositories.OutboxEventRepository;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import org.junit.jupiter.api.Test;
@@ -39,7 +41,10 @@ class EvaluationLifecycleIntegrationTest {
     private ObjectMapper objectMapper;
 
     @Autowired
-    private EvaluationRetryJob retryJob;
+    private OutboxDispatcher outboxDispatcher;
+
+    @Autowired
+    private OutboxEventRepository outboxRepository;
 
     @MockBean
     private AiEvaluationGateway aiEvaluationGateway;
@@ -66,11 +71,20 @@ class EvaluationLifecycleIntegrationTest {
 
         doReturn(new StarEvaluationResponse(null, null, 8.0, 8.0, 8.0, 8.0, 8.0, "ok", null))
                 .when(aiEvaluationGateway).evaluate(any(), any());
-        retryJob.retryFailedEvaluations();
+        for (int i = 0; i < 50 && outboxRepository.findAll().stream()
+                .noneMatch(e -> e.getAggregateId().toString().equals(submissionId) && e.getLastError() != null); i++) {
+            Thread.sleep(100);
+        }
+        assertEquals(0, outboxDispatcher.processDue(java.time.LocalDateTime.now()));
+        assertEquals(1, outboxDispatcher.processDue(java.time.LocalDateTime.now().plusHours(1)));
 
         JsonNode completed = awaitStatus(student, submissionId, "COMPLETED");
         assertEquals(8.0, completed.get("finalScore").asDouble());
         assertEquals(2, completed.get("attempts").asInt());
+        var events = outboxRepository.findAll().stream()
+                .filter(e -> e.getAggregateId().toString().equals(submissionId)).toList();
+        assertEquals(1, events.size());
+        assertEquals(OutboxStatus.DONE, events.get(0).getStatus());
     }
 
     private JsonNode awaitStatus(String token, String submissionId, String status) throws Exception {

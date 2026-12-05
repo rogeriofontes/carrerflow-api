@@ -10,7 +10,6 @@ import com.careerflow.domain.entities.Challenge;
 import com.careerflow.domain.entities.StarEvaluation;
 import com.careerflow.domain.entities.Submission;
 import com.careerflow.domain.events.EvaluationCompletedEvent;
-import com.careerflow.domain.events.SubmissionCreatedEvent;
 import com.careerflow.domain.repositories.StarEvaluationRepository;
 import com.careerflow.domain.repositories.SubmissionRepository;
 import lombok.RequiredArgsConstructor;
@@ -23,6 +22,8 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.transaction.event.TransactionPhase;
 import org.springframework.transaction.event.TransactionalEventListener;
 
+import jakarta.persistence.EntityManager;
+import jakarta.persistence.LockModeType;
 import java.util.UUID;
 
 @Service
@@ -35,20 +36,9 @@ public class StarEvaluationService {
     private final AiEvaluationGateway aiEvaluationGateway;
     private final ApplicationEventPublisher eventPublisher;
     private final NotificationService notificationService;
+    private final EntityManager entityManager;
 
-    @Async
-    @TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT)
-    @Transactional(propagation = Propagation.REQUIRES_NEW)
-    public void handleSubmissionCreated(SubmissionCreatedEvent event) {
-        log.info("Processing evaluation for submission: {}", event.submissionId());
-        try {
-            evaluate(event.submissionId());
-        } catch (Exception e) {
-            log.error("Failed to evaluate submission: {}", event.submissionId(), e);
-        }
-    }
-
-    /** Calls the AI; on failure the evaluation is kept as FAILED (no score) for {@link EvaluationRetryJob}. */
+    /** Calls the AI; on failure the evaluation is kept as FAILED (no score) for the outbox retry ({@link OutboxDispatcher}). */
     @Transactional
     public StarEvaluationResponse evaluate(UUID submissionId) {
         Submission submission = submissionRepository.findById(submissionId)
@@ -110,7 +100,9 @@ public class StarEvaluationService {
                 .orElseGet(() -> StarEvaluation.builder().submission(submission).build());
         evaluation.setEvaluationStatus(EvaluationStatus.PENDING);
         evaluation.setAttempts(0);
-        evaluationRepository.save(evaluation);
+        evaluation = evaluationRepository.save(evaluation);
+        // Bump the version even when nothing changed, so an in-flight evaluation of older content fails on save.
+        entityManager.lock(evaluation, LockModeType.OPTIMISTIC_FORCE_INCREMENT);
     }
 
     @Transactional(readOnly = true)
