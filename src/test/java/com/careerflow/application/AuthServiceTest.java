@@ -37,6 +37,9 @@ class AuthServiceTest {
     @Mock
     private JwtTokenProvider jwtTokenProvider;
 
+    @Mock
+    private com.careerflow.infrastructure.observability.BusinessMetrics businessMetrics;
+
     @InjectMocks
     private AuthService authService;
 

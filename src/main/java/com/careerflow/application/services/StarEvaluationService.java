@@ -1,5 +1,6 @@
 package com.careerflow.application.services;
 
+import com.careerflow.infrastructure.observability.BusinessMetrics;
 import com.careerflow.domain.entities.NotificationType;
 import com.careerflow.domain.entities.EvaluationStatus;
 import com.careerflow.domain.entities.User;
@@ -35,6 +36,7 @@ public class StarEvaluationService {
     private final AiEvaluationGateway aiEvaluationGateway;
     private final ApplicationEventPublisher eventPublisher;
     private final NotificationService notificationService;
+    private final BusinessMetrics businessMetrics;
 
     @Async
     @TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT)
@@ -60,7 +62,8 @@ public class StarEvaluationService {
 
         StarEvaluationResponse aiResult;
         try {
-            aiResult = aiEvaluationGateway.evaluate(submission, submission.getChallenge());
+            aiResult = businessMetrics.timeAiEvaluation(
+                    () -> aiEvaluationGateway.evaluate(submission, submission.getChallenge()));
         } catch (RuntimeException e) {
             log.warn("Evaluation failed for submission {} (attempt {}): {}",
                     submissionId, evaluation.getAttempts(), e.getMessage());
@@ -72,6 +75,7 @@ public class StarEvaluationService {
             evaluation.setFinalScore(null);
             evaluation.setFeedback(null);
             evaluation = evaluationRepository.save(evaluation);
+            businessMetrics.evaluationFinished(EvaluationStatus.FAILED);
             eventPublisher.publishEvent(new EvaluationCompletedEvent(
                     evaluation.getId(), submissionId, submission.getStudent().getId(), null));
             return StarEvaluationResponse.from(evaluation);
@@ -92,6 +96,7 @@ public class StarEvaluationService {
         evaluation.setFeedback(aiResult.feedback());
 
         evaluation = evaluationRepository.save(evaluation);
+        businessMetrics.evaluationFinished(EvaluationStatus.COMPLETED);
         log.info("Evaluation completed for submission: {} with score: {}", submissionId, finalScore);
         notificationService.notify(submission.getStudent().getUser(), NotificationType.EVALUATION_COMPLETED,
                 "Avaliação STAR concluída: " + submission.getChallenge().getTitle(),

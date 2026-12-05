@@ -1,5 +1,6 @@
 package com.careerflow.application.services;
 
+import com.careerflow.infrastructure.observability.BusinessMetrics;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Page;
 import com.careerflow.domain.entities.NotificationType;
@@ -37,6 +38,7 @@ public class JobApplicationService {
     private final InterviewRepository interviewRepository;
     private final JobPostingService jobPostingService;
     private final NotificationService notificationService;
+    private final BusinessMetrics businessMetrics;
 
     public JobApplicationResponse create(User actor, JobApplicationRequest request) {
         User applicant = findUser(AccessPolicy.resolveTargetUser(actor, request.userId()));
@@ -50,6 +52,7 @@ public class JobApplicationService {
         validatePosting(application);
 
         JobApplication saved = jobApplicationRepository.save(application);
+        businessMetrics.applicationCreated();
         notificationService.notify(saved.getCompany().getUser(), NotificationType.APPLICATION_RECEIVED,
                 "Nova candidatura: " + saved.getPosition(),
                 applicant.getName() + " se candidatou para " + saved.getPosition() + ".", applicant.getId());
@@ -108,6 +111,7 @@ public class JobApplicationService {
             }
         }
         application.setApplicationStatus(next);
+        businessMetrics.applicationStatusChanged(next);
         User recipient = next == ApplicationStatus.WITHDRAWN
                 ? application.getCompany().getUser()
                 : application.getUser();
