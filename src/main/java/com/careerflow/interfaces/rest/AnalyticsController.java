@@ -34,7 +34,7 @@ public class AnalyticsController {
         return ResponseEntity.ok(analyticsService.getDashboard(principal.user()));
     }
 
-    @GetMapping(value = "/export/applications.csv", produces = "text/csv")
+    @GetMapping("/export/applications.csv")
     @PreAuthorize("hasRole('ADMIN') or hasRole('INSTITUTION')")
     @Operation(summary = "Export applications per month and status as CSV (default: last 12 months)")
     public ResponseEntity<String> exportApplications(

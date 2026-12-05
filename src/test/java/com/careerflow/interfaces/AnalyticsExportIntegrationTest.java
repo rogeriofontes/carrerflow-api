@@ -72,6 +72,11 @@ class AnalyticsExportIntegrationTest {
                 .andExpect(content().string(containsString("2020-03,SCREENING,2\n")))
                 .andExpect(content().string(not(containsString("2019-01"))));
 
+        mockMvc.perform(get("/analytics/export/applications.csv").accept(MediaType.APPLICATION_JSON)
+                        .header(HttpHeaders.AUTHORIZATION, "Bearer " + admin))
+                .andExpect(status().isOk())
+                .andExpect(content().contentTypeCompatibleWith("text/csv"));
+
         mockMvc.perform(get("/analytics/export/applications.csv").param("from", "2021-01-01").param("to", "2020-01-01")
                         .header(HttpHeaders.AUTHORIZATION, "Bearer " + admin))
                 .andExpect(status().isBadRequest());
