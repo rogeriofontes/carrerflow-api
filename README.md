@@ -215,3 +215,10 @@ No `docker compose`, os e-mails caem no Mailpit: http://localhost:8025.
 ```
 
 `fieldErrors` só aparece em erros de validação.
+
+## Testes e cobertura
+
+`./mvnw verify` roda os testes (H2) e o `PostgresMigrationIntegrationTest`, que aplica todas as migrations num
+PostgreSQL real via Testcontainers (é pulado se não houver Docker). O relatório JaCoCo fica em
+`target/site/jacoco/index.html`; no CI ele é publicado como artefato `jacoco-report`, e o percentual de linhas
+aparece no resumo do job. O build falha se a cobertura de linhas cair abaixo de 65% (`jacoco.minimum.line`).
