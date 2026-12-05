@@ -34,6 +34,8 @@ public class DevDataSeeder implements ApplicationRunner {
 
     public static final String PASSWORD = "demo123!";
     public static final String STUDENT_EMAIL = "maria@student.com";
+    private static final List<String> DEMO_EMAILS =
+            List.of(STUDENT_EMAIL, "joao@student.com", "rh@techcorp.com", "coord@unixyz.edu.br");
 
     private final UserRepository userRepository;
     private final CompanyRepository companyRepository;
@@ -49,7 +51,7 @@ public class DevDataSeeder implements ApplicationRunner {
     @Override
     @Transactional
     public void run(ApplicationArguments args) {
-        if (userRepository.findByEmail(STUDENT_EMAIL).isPresent()) {
+        if (DEMO_EMAILS.stream().anyMatch(email -> userRepository.findByEmail(email).isPresent())) {
             return;
         }
         String password = passwordEncoder.encode(PASSWORD);
