@@ -14,6 +14,7 @@ import com.careerflow.domain.repositories.CompanyRepository;
 import com.careerflow.domain.repositories.InstitutionRepository;
 import com.careerflow.domain.repositories.InterviewRepository;
 import com.careerflow.domain.repositories.JobApplicationRepository;
+import com.careerflow.domain.repositories.JobPostingRepository;
 import com.careerflow.domain.repositories.NotificationRepository;
 import com.careerflow.domain.repositories.PasswordResetTokenRepository;
 import com.careerflow.domain.repositories.ResumeRepository;
@@ -54,6 +55,7 @@ public class PrivacyService {
     private final JobApplicationRepository jobApplicationRepository;
     private final InterviewRepository interviewRepository;
     private final NotificationRepository notificationRepository;
+    private final JobPostingRepository jobPostingRepository;
     private final PasswordResetTokenRepository passwordResetTokenRepository;
     private final PasswordEncoder passwordEncoder;
 
@@ -138,6 +140,7 @@ public class PrivacyService {
                 .ifPresent(profile -> studentProfileService.deleteById(profile.getId()));
         resumeRepository.deleteAll(resumeRepository.findByUserId(userId));
         jobApplicationRepository.clearNotesByUserId(userId);
+        jobPostingRepository.deactivateByCompanyOwner(userId);
         notificationRepository.deleteByUserId(userId);
         passwordResetTokenRepository.deleteByUserId(userId);
 
