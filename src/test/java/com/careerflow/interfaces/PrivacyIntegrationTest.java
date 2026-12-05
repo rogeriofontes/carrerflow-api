@@ -87,7 +87,26 @@ class PrivacyIntegrationTest {
         assertFalse(candidatesBody.contains(email), candidatesBody);
         assertFalse(candidatesBody.contains("cv.example"), candidatesBody);
 
+        String notifications = call(get("/notifications"), company, null, 200).toString();
+        assertTrue(notifications.contains("removido se candidatou"), notifications);
+        call(post("/job-applications"), register(UUID.randomUUID() + "@test.com", "STUDENT").get("accessToken").asText(),
+                "{\"jobPostingId\":\"" + postingId + "\"}", 201);
+
         register(email, "STUDENT");
+    }
+
+    @Test
+    void deletingACompanyOwnerClosesItsVacancies() throws Exception {
+        String company = register(UUID.randomUUID() + "@test.com", "COMPANY").get("accessToken").asText();
+        String companyId = call(post("/companies"), company, "{\"name\":\"ACME\",\"segment\":\"Tech\"}", 201)
+                .get("id").asText();
+        String postingId = call(post("/job-postings"), company, """
+                {"title":"Dev Jr","description":"d","workMode":"REMOTE","employmentType":"FULL_TIME",
+                 "companyId":"%s","skills":["Java"]}
+                """.formatted(companyId), 201).get("id").asText();
+        call(delete("/users/me"), company, "{\"currentPassword\":\"password123\"}", 204);
+        String student = register(UUID.randomUUID() + "@test.com", "STUDENT").get("accessToken").asText();
+        call(post("/job-applications"), student, "{\"jobPostingId\":\"" + postingId + "\"}", 400);
     }
 
     private JsonNode register(String email, String role) throws Exception {

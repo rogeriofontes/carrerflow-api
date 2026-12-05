@@ -26,6 +26,7 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.data.domain.Pageable;
+import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -44,6 +45,10 @@ import java.util.UUID;
 public class PrivacyService {
 
     static final String DELETED_NAME = "Usuário removido";
+    static final String DELETED_AUDITOR = "deleted-user";
+    private static final List<String> AUDITED_TABLES = List.of("users", "student_profiles", "companies",
+            "institutions", "challenges", "submissions", "star_evaluations", "job_postings", "job_applications",
+            "interviews", "resumes", "notifications", "password_reset_tokens");
 
     private final UserRepository userRepository;
     private final StudentProfileRepository studentProfileRepository;
@@ -58,6 +63,7 @@ public class PrivacyService {
     private final JobPostingRepository jobPostingRepository;
     private final PasswordResetTokenRepository passwordResetTokenRepository;
     private final PasswordEncoder passwordEncoder;
+    private final JdbcTemplate jdbcTemplate;
 
     @Value("${careerflow.legal.terms-version:1.0}")
     private String termsVersion;
@@ -147,12 +153,18 @@ public class PrivacyService {
                 "A candidatura de " + DELETED_NAME + " para ");
         passwordResetTokenRepository.deleteByUserId(userId);
 
+        String oldEmail = user.getEmail();
         user.setName(DELETED_NAME);
         user.setEmail("deleted-" + UUID.randomUUID() + "@deleted.invalid");
         user.changePassword(passwordEncoder.encode(UUID.randomUUID().toString()));
         user.setActive(false);
         user.setDeletedAt(LocalDateTime.now());
-        userRepository.save(user);
+        userRepository.saveAndFlush(user);
+        for (String table : AUDITED_TABLES) {
+            jdbcTemplate.update("UPDATE " + table + " SET create_by = ? WHERE create_by = ?", DELETED_AUDITOR, oldEmail);
+            jdbcTemplate.update("UPDATE " + table + " SET last_modified_by = ? WHERE last_modified_by = ?",
+                    DELETED_AUDITOR, oldEmail);
+        }
         log.info("User {} anonymized (LGPD erasure)", userId);
     }
 
