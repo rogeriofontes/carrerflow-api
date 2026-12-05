@@ -4,6 +4,7 @@ import com.careerflow.application.dto.UserResponse;
 import com.careerflow.application.exceptions.ResourceNotFoundException;
 import com.careerflow.domain.entities.User;
 import com.careerflow.domain.valueobjects.Role;
+import com.careerflow.domain.repositories.PasswordResetTokenRepository;
 import com.careerflow.domain.repositories.UserRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
@@ -12,6 +13,7 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.time.LocalDateTime;
 import java.util.UUID;
 
 @Service
@@ -20,6 +22,7 @@ public class UserService {
 
     private final UserRepository userRepository;
     private final PasswordEncoder passwordEncoder;
+    private final PasswordResetTokenRepository passwordResetTokenRepository;
 
     @Transactional(readOnly = true)
     public Page<UserResponse> findAll(Pageable pageable) {
@@ -56,6 +59,7 @@ public class UserService {
             throw new IllegalArgumentException("Current password is incorrect");
         }
         userRepository.updatePasswordAndRevokeTokens(id, passwordEncoder.encode(newPassword));
+        passwordResetTokenRepository.invalidateAll(id, LocalDateTime.now());
     }
 
     @Transactional
