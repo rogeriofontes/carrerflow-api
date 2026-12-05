@@ -11,6 +11,7 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.data.domain.PageRequest;
+import org.springframework.orm.ObjectOptimisticLockingFailureException;
 import org.springframework.scheduling.annotation.Async;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Service;
@@ -76,6 +77,7 @@ public class OutboxDispatcher {
 
     /** Always a new row: an existing one may be claimed concurrently by a worker evaluating older content. */
     private void enqueue(UUID submissionId, LocalDateTime availableAt) {
+        outboxRepository.supersede(OutboxEvent.STAR_EVALUATION, submissionId, LocalDateTime.now());
         OutboxEvent event = outboxRepository.save(OutboxEvent.builder()
                 .eventType(OutboxEvent.STAR_EVALUATION)
                 .aggregateId(submissionId)
@@ -132,7 +134,8 @@ public class OutboxDispatcher {
             if (result.status() != EvaluationStatus.COMPLETED) {
                 error = "Evaluation " + result.status();
             }
-        } catch (ResourceNotFoundException e) {
+        } catch (ResourceNotFoundException | ObjectOptimisticLockingFailureException e) {
+            // Submission deleted, or edited/graded concurrently: a newer event owns the current content.
             log.info("Outbox event {} dropped: {}", eventId, e.getMessage());
         } catch (RuntimeException e) {
             log.warn("Outbox event {} failed: {}", eventId, e.getMessage());

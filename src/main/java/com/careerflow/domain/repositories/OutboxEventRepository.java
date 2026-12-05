@@ -26,4 +26,13 @@ public interface OutboxEventRepository extends JpaRepository<OutboxEvent, UUID> 
     int claim(@Param("id") UUID id, @Param("now") LocalDateTime now, @Param("leaseUntil") LocalDateTime leaseUntil);
 
     long countByStatus(OutboxStatus status);
+
+    /** Closes older unclaimed events of the same aggregate; claimed ones are left to their worker. */
+    @Modifying(flushAutomatically = true)
+    @Query("UPDATE OutboxEvent e SET e.status = com.careerflow.domain.entities.OutboxStatus.DONE, e.processedAt = :now,"
+            + " e.lastError = 'superseded' WHERE e.eventType = :eventType AND e.aggregateId = :aggregateId"
+            + " AND e.status = com.careerflow.domain.entities.OutboxStatus.PENDING"
+            + " AND (e.lockedUntil IS NULL OR e.lockedUntil < :now)")
+    int supersede(@Param("eventType") String eventType, @Param("aggregateId") UUID aggregateId,
+                  @Param("now") LocalDateTime now);
 }
