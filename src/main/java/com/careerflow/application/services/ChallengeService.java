@@ -120,6 +120,9 @@ public class ChallengeService {
         Challenge challenge = challengeRepository.findById(id)
                 .orElseThrow(() -> new ResourceNotFoundException("Challenge not found: " + id));
         AccessPolicy.requireAdminOrCompanyMember(actor, challenge.getCompany());
+        if (challenge.getCompany() != null && !challenge.getCompany().isActive()) {
+            throw new IllegalArgumentException("Company is inactive: " + challenge.getCompany().getId());
+        }
         challenge.setActive(true);
         return toResponse(challenge);
     }
