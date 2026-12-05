@@ -1,5 +1,6 @@
 package com.careerflow.application.services;
 
+import com.careerflow.domain.entities.NotificationType;
 import com.careerflow.application.dto.JobApplicationRequest;
 import com.careerflow.application.dto.JobApplicationResponse;
 import com.careerflow.application.exceptions.ResourceNotFoundException;
@@ -33,6 +34,7 @@ public class JobApplicationService {
     private final CompanyRepository companyRepository;
     private final InterviewRepository interviewRepository;
     private final JobPostingService jobPostingService;
+    private final NotificationService notificationService;
 
     public JobApplicationResponse create(User actor, JobApplicationRequest request) {
         User applicant = findUser(AccessPolicy.resolveTargetUser(actor, request.userId()));
@@ -45,7 +47,11 @@ public class JobApplicationService {
         applyTarget(application, request);
         validatePosting(application);
 
-        return JobApplicationResponse.from(jobApplicationRepository.save(application));
+        JobApplication saved = jobApplicationRepository.save(application);
+        notificationService.notify(saved.getCompany().getUser(), NotificationType.APPLICATION_RECEIVED,
+                "Nova candidatura: " + saved.getPosition(),
+                applicant.getName() + " se candidatou para " + saved.getPosition() + ".");
+        return JobApplicationResponse.from(saved);
     }
 
     /** Applicant (or admin) edits their own data; the status only changes through {@link #changeStatus}. */
@@ -100,6 +106,15 @@ public class JobApplicationService {
             }
         }
         application.setApplicationStatus(next);
+        User recipient = next == ApplicationStatus.WITHDRAWN
+                ? application.getCompany().getUser()
+                : application.getUser();
+        if (!recipient.getId().equals(actor.getId())) {
+            notificationService.notify(recipient, NotificationType.APPLICATION_STATUS_CHANGED,
+                    "Candidatura atualizada: " + application.getPosition(),
+                    "A candidatura de " + application.getUser().getName() + " para " + application.getPosition()
+                            + " mudou de " + current + " para " + next + ".");
+        }
         return JobApplicationResponse.from(application);
     }
 

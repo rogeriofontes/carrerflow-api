@@ -1,5 +1,6 @@
 package com.careerflow.application.services;
 
+import com.careerflow.domain.entities.NotificationType;
 import com.careerflow.domain.entities.EvaluationStatus;
 import com.careerflow.domain.entities.User;
 import com.careerflow.application.exceptions.ResourceNotFoundException;
@@ -33,6 +34,7 @@ public class StarEvaluationService {
     private final SubmissionRepository submissionRepository;
     private final AiEvaluationGateway aiEvaluationGateway;
     private final ApplicationEventPublisher eventPublisher;
+    private final NotificationService notificationService;
 
     @Async
     @TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT)
@@ -91,6 +93,9 @@ public class StarEvaluationService {
 
         evaluation = evaluationRepository.save(evaluation);
         log.info("Evaluation completed for submission: {} with score: {}", submissionId, finalScore);
+        notificationService.notify(submission.getStudent().getUser(), NotificationType.EVALUATION_COMPLETED,
+                "Avaliação STAR concluída: " + submission.getChallenge().getTitle(),
+                "Sua submissão recebeu nota " + finalScore + ".");
 
         eventPublisher.publishEvent(new EvaluationCompletedEvent(
                 evaluation.getId(), submissionId, submission.getStudent().getId(), finalScore));

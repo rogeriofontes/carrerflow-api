@@ -27,4 +27,9 @@ public interface UserRepository extends JpaRepository<User, UUID> {
     @Query("UPDATE User u SET u.password = :password, u.tokenVersion = u.tokenVersion + 1,"
             + " u.lastModifiedDate = CURRENT_TIMESTAMP, u.lastModifiedBy = u.email WHERE u.id = :id")
     int updatePasswordAndRevokeTokens(@Param("id") UUID id, @Param("password") String encodedPassword);
+
+    /** No-op update that takes the user's row lock, serializing per-user operations (e.g. password resets). */
+    @Modifying
+    @Query("UPDATE User u SET u.tokenVersion = u.tokenVersion WHERE u.id = :id")
+    int lockById(@Param("id") UUID id);
 }

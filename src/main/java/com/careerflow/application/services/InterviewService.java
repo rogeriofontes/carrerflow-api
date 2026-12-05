@@ -1,5 +1,6 @@
 package com.careerflow.application.services;
 
+import com.careerflow.domain.entities.NotificationType;
 import com.careerflow.domain.entities.JobApplication;
 import com.careerflow.domain.entities.InterviewResult;
 import com.careerflow.application.dto.InterviewRequest;
@@ -26,6 +27,7 @@ public class InterviewService {
     private final InterviewRepository interviewRepository;
     private final JobApplicationService jobApplicationService;
     private final CompanyRepository companyRepository;
+    private final NotificationService notificationService;
 
     /** Only the company that owns the application (or an admin) manages interviews; they start PENDING. */
     public InterviewResponse create(User actor, InterviewRequest request) {
@@ -42,7 +44,13 @@ public class InterviewService {
                 .notes(request.notes())
                 .build();
 
-        return InterviewResponse.from(interviewRepository.save(interview));
+        Interview saved = interviewRepository.save(interview);
+        notificationService.notify(application.getUser(), NotificationType.INTERVIEW_SCHEDULED,
+                "Entrevista agendada: " + application.getPosition(),
+                "Entrevista " + saved.getType() + " para " + application.getPosition() + " em "
+                        + saved.getScheduledAt() + (saved.getLocation() != null ? " (" + saved.getLocation() + ")" : "")
+                        + ".");
+        return InterviewResponse.from(saved);
     }
 
     public InterviewResponse update(User actor, UUID id, InterviewRequest request) {
@@ -57,6 +65,11 @@ public class InterviewService {
             interview.setResult(request.result());
         }
         interview.setNotes(request.notes());
+        JobApplication application = interview.getJobApplication();
+        notificationService.notify(application.getUser(), NotificationType.INTERVIEW_UPDATED,
+                "Entrevista atualizada: " + application.getPosition(),
+                "Entrevista " + interview.getType() + " para " + application.getPosition() + " em "
+                        + interview.getScheduledAt() + ". Resultado: " + interview.getResult() + ".");
         return InterviewResponse.from(interview);
     }
 
