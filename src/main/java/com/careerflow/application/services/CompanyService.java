@@ -153,7 +153,9 @@ public class CompanyService {
         company.setSegment(request.segment());
         company.setDescription(request.description());
         company.setWebsite(request.website());
-        company.setCnpj(uniqueCnpj(request.cnpj(), company.getId()));
+        if (request.cnpj() != null) {
+            company.setCnpj(uniqueCnpj(request.cnpj(), company.getId()));
+        }
     }
 
     private String uniqueCnpj(String value, UUID companyId) {

@@ -14,7 +14,7 @@ public record CompanyRequest(
 
         String website,
 
-        /** Optional; accepts formatted (00.000.000/0000-00) or digits only. */
+        /** Optional; formatted or digits only. On update, null keeps the current value and blank clears it. */
         @Size(max = 18)
         String cnpj
 ) {

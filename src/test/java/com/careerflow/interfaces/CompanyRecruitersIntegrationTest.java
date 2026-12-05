@@ -61,6 +61,7 @@ class CompanyRecruitersIntegrationTest {
         call(put("/companies/me"), recruiterToken, company(null)).andExpect(status().isForbidden());
         call(post("/companies"), recruiterToken, company(null)).andExpect(status().isBadRequest());
 
+        call(put("/companies/me"), ownerToken, company(null)).andExpect(jsonPath("$.cnpj").value("11222333000181"));
         String postingId = id(call(post("/job-postings"), recruiterToken, posting(companyId)).andExpect(status().isCreated()));
 
         call(delete("/companies/" + companyId + "/recruiters/" + recruiter.getId()), ownerToken, null)
