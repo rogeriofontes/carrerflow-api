@@ -25,7 +25,7 @@ import java.util.List;
  * Every demo account uses {@link #PASSWORD}.
  */
 @Component
-@Profile("dev")
+@Profile("dev & !prod")
 @ConditionalOnProperty(name = "careerflow.seed.enabled", havingValue = "true", matchIfMissing = true)
 @Order(100)
 @RequiredArgsConstructor
