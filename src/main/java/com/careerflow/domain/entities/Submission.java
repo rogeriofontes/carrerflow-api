@@ -45,4 +45,8 @@ public class Submission extends BaseEntity {
 
     @OneToOne(mappedBy = "submission", cascade = CascadeType.ALL)
     private StarEvaluation evaluation;
+
+    /** Concurrent writes of the same row fail with 409 instead of silently overwriting each other. */
+    @Version
+    private Long version;
 }
