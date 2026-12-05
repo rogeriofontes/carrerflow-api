@@ -142,7 +142,7 @@ public class PrivacyService {
         passwordResetTokenRepository.deleteByUserId(userId);
 
         user.setName(DELETED_NAME);
-        user.setEmail("deleted-" + userId + "@deleted.invalid");
+        user.setEmail("deleted-" + UUID.randomUUID() + "@deleted.invalid");
         user.changePassword(passwordEncoder.encode(UUID.randomUUID().toString()));
         user.setActive(false);
         user.setDeletedAt(LocalDateTime.now());
