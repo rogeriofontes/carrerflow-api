@@ -5,6 +5,7 @@ import com.careerflow.domain.valueobjects.Difficulty;
 import jakarta.persistence.*;
 import lombok.*;
 
+import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -40,4 +41,17 @@ public class Challenge extends BaseEntity {
     @Column(nullable = false)
     @Builder.Default
     private boolean active = true;
+
+    /** Submissions are accepted until this instant (inclusive); null means no deadline. */
+    private LocalDateTime deadline;
+
+    /** Company-specific evaluation criteria, also sent to the AI evaluator. */
+    @Column(columnDefinition = "TEXT")
+    private String rubric;
+
+    public void requireBeforeDeadline(LocalDateTime now) {
+        if (deadline != null && now.isAfter(deadline)) {
+            throw new IllegalArgumentException("The deadline of this challenge has passed: " + getId());
+        }
+    }
 }

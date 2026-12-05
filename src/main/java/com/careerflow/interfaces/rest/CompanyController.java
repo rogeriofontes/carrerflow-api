@@ -76,9 +76,36 @@ public class CompanyController {
         return ResponseEntity.ok(companyService.findById(id));
     }
 
+    @GetMapping("/{id}/recruiters")
+    @PreAuthorize("hasRole('COMPANY') or hasRole('ADMIN')")
+    @Operation(summary = "List the owner and recruiters of a company")
+    public ResponseEntity<java.util.List<com.careerflow.application.dto.RecruiterResponse>> listRecruiters(
+            @AuthenticationPrincipal UserPrincipal principal, @PathVariable UUID id) {
+        return ResponseEntity.ok(companyService.listRecruiters(principal.user(), id));
+    }
+
+    @PostMapping("/{id}/recruiters")
+    @PreAuthorize("hasRole('COMPANY') or hasRole('ADMIN')")
+    @Operation(summary = "Add a COMPANY user as recruiter (owner or admin)")
+    public ResponseEntity<com.careerflow.application.dto.RecruiterResponse> addRecruiter(
+            @AuthenticationPrincipal UserPrincipal principal, @PathVariable UUID id,
+            @Valid @RequestBody com.careerflow.application.dto.RecruiterRequest request) {
+        return ResponseEntity.status(HttpStatus.CREATED)
+                .body(companyService.addRecruiter(principal.user(), id, request.email()));
+    }
+
+    @DeleteMapping("/{id}/recruiters/{userId}")
+    @PreAuthorize("hasRole('COMPANY') or hasRole('ADMIN')")
+    @Operation(summary = "Remove a recruiter (owner, admin or the recruiter)")
+    public ResponseEntity<Void> removeRecruiter(@AuthenticationPrincipal UserPrincipal principal,
+                                                @PathVariable UUID id, @PathVariable UUID userId) {
+        companyService.removeRecruiter(principal.user(), id, userId);
+        return ResponseEntity.noContent().build();
+    }
+
     @PreAuthorize("hasRole('ADMIN')")
     @DeleteMapping("/{id}")
-    @Operation(summary = "Get company by ID")
+    @Operation(summary = "Deactivate a company (soft delete)")
     public ResponseEntity<Void> deleteById(@PathVariable UUID id) {
         companyService.deleteById(id);
         return ResponseEntity.noContent().build();

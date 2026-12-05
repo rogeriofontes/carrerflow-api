@@ -20,6 +20,8 @@ public record JobPostingRequest(
         @NotNull(message = "Employment type is required") EmploymentType employmentType,
         @PositiveOrZero BigDecimal salaryMin,
         @PositiveOrZero BigDecimal salaryMax,
-        List<String> skills
+        List<String> skills,
+        /** Challenges of the same company; null keeps the current links, an empty list removes them. */
+        List<UUID> challengeIds
 ) {
 }

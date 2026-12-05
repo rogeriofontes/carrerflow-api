@@ -8,6 +8,8 @@ public record CompanyResponse(
         String name,
         String segment,
         String description,
-        String website
+        String website,
+        String cnpj,
+        boolean active
 ) {
 }

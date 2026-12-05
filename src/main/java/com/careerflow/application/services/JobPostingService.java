@@ -15,6 +15,8 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.ArrayList;
+import com.careerflow.domain.entities.Challenge;
+import com.careerflow.domain.repositories.ChallengeRepository;
 import java.util.List;
 import java.util.UUID;
 
@@ -25,6 +27,7 @@ public class JobPostingService {
 
     private final JobPostingRepository jobPostingRepository;
     private final CompanyRepository companyRepository;
+    private final ChallengeRepository challengeRepository;
 
     public JobPostingResponse create(User actor, JobPostingRequest request) {
         JobPosting posting = new JobPosting();
@@ -71,14 +74,17 @@ public class JobPostingService {
 
     private JobPosting findOwned(User actor, UUID id) {
         JobPosting posting = findEntity(id);
-        AccessPolicy.requireAdminOr(actor, posting.getCompany().getUser().getId());
+        AccessPolicy.requireAdminOrCompanyMember(actor, posting.getCompany());
         return posting;
     }
 
     private Company findOwnedCompany(User actor, UUID companyId) {
         Company company = companyRepository.findById(companyId)
                 .orElseThrow(() -> new ResourceNotFoundException("Company not found: " + companyId));
-        AccessPolicy.requireAdminOr(actor, company.getUser().getId());
+        AccessPolicy.requireAdminOrCompanyMember(actor, company);
+        if (!company.isActive()) {
+            throw new IllegalArgumentException("Company is inactive: " + companyId);
+        }
         return company;
     }
 
@@ -95,5 +101,31 @@ public class JobPostingService {
         posting.setSalaryMin(request.salaryMin());
         posting.setSalaryMax(request.salaryMax());
         posting.setSkills(request.skills() != null ? new ArrayList<>(request.skills()) : new ArrayList<>());
+        if (request.challengeIds() != null) {
+            posting.setChallenges(new ArrayList<>(resolveChallenges(posting, request.challengeIds())));
+        } else {
+            posting.getChallenges().removeIf(c -> !sameCompany(c, posting));
+        }
+    }
+
+    private List<Challenge> resolveChallenges(JobPosting posting, List<UUID> ids) {
+        List<UUID> distinct = ids.stream().distinct().toList();
+        List<Challenge> challenges = challengeRepository.findAllById(distinct);
+        if (challenges.size() != distinct.size()) {
+            throw new IllegalArgumentException("One or more challenges were not found");
+        }
+        for (Challenge challenge : challenges) {
+            if (!sameCompany(challenge, posting)) {
+                throw new IllegalArgumentException("Challenge belongs to another company: " + challenge.getId());
+            }
+            if (!challenge.isActive()) {
+                throw new IllegalArgumentException("Challenge is not active: " + challenge.getId());
+            }
+        }
+        return challenges;
+    }
+
+    private static boolean sameCompany(Challenge challenge, JobPosting posting) {
+        return challenge.getCompany() != null && challenge.getCompany().getId().equals(posting.getCompany().getId());
     }
 }

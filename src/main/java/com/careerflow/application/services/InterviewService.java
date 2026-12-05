@@ -89,7 +89,7 @@ public class InterviewService {
         } else if (AccessPolicy.isAdmin(actor)) {
             result = interviewRepository.findAll(pageable);
         } else if (actor.getRole() == Role.COMPANY) {
-            result = companyRepository.findByUserId(actor.getId())
+            result = companyRepository.findByMemberUserId(actor.getId())
                     .map(company -> interviewRepository.findByJobApplicationCompanyId(company.getId(), pageable))
                     .orElse(Page.empty(pageable));
         } else {
