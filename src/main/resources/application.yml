@@ -53,6 +53,7 @@ careerflow:
     from: ${MAIL_FROM:no-reply@careerflow.local}
   password-reset:
     token-ttl-minutes: ${PASSWORD_RESET_TTL_MINUTES:30}
+    cooldown-seconds: ${PASSWORD_RESET_COOLDOWN_SECONDS:60}
   evaluation:
     max-attempts: ${EVALUATION_MAX_ATTEMPTS:5}
     retry-interval-ms: ${EVALUATION_RETRY_INTERVAL_MS:300000}

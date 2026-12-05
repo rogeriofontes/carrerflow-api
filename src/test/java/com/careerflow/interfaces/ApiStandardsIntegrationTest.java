@@ -45,6 +45,8 @@ class ApiStandardsIntegrationTest {
         assertTrue(validation.get("fieldErrors").has("email"));
 
         assertError(call(get("/job-applications?status=NOPE"), student, null, 400), 400, null);
+        assertError(call(get("/job-applications?sort=createdAt"), student, null, 400), 400, null);
+        assertError(call(get("/notifications?sort=nope"), student, null, 400), 400, null);
     }
 
     @Test
