@@ -115,6 +115,7 @@ mvn test
 | PUT/DELETE | `/submissions/{id}` | Editar (reavalia) ou excluir submissão | Dono/ADMIN |
 | GET | `/evaluations/submission/{id}` | Ver avaliação | Autenticado |
 | GET | `/analytics/dashboard` | Dashboard | ADMIN/INSTITUTION |
+| GET | `/analytics/export/applications.csv?from=&to=` | CSV de candidaturas por mês e status (padrão: últimos 12 meses) | ADMIN/INSTITUTION |
 | POST | `/matching/search` | Buscar estudantes | COMPANY/ADMIN |
 
 ## Administrador (root)
