@@ -18,7 +18,8 @@ public interface PasswordResetTokenRepository extends JpaRepository<PasswordRese
 
     /** Atomically consumes the token; returns 0 if it was already used (single use under concurrency). */
     @Modifying(clearAutomatically = true, flushAutomatically = true)
-    @Query("UPDATE PasswordResetToken t SET t.usedAt = :now WHERE t.id = :id AND t.usedAt IS NULL")
+    @Query("UPDATE PasswordResetToken t SET t.usedAt = :now WHERE t.id = :id AND t.usedAt IS NULL"
+            + " AND t.expiresAt > :now")
     int markUsed(@Param("id") UUID id, @Param("now") LocalDateTime now);
 
     @Modifying
