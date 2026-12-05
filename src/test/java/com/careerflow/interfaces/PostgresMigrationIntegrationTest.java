@@ -54,7 +54,7 @@ class PostgresMigrationIntegrationTest {
         assertEquals(0, failed);
         assertTrue(jdbcTemplate.queryForObject("SELECT count(*) FROM flyway_schema_history", Integer.class) >= 17);
 
-        String body = "{\"name\":\"u\",\"email\":\"%s@test.com\",\"password\":\"password123\"}"
+        String body = "{\"acceptTerms\":true,\"name\":\"u\",\"email\":\"%s@test.com\",\"password\":\"password123\"}"
                 .formatted(UUID.randomUUID());
         String response = mockMvc.perform(post("/auth/register").contentType(MediaType.APPLICATION_JSON).content(body))
                 .andReturn().getResponse().getContentAsString();

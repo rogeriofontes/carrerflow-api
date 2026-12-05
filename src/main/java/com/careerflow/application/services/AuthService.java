@@ -9,6 +9,7 @@ import com.careerflow.infrastructure.security.JwtTokenProvider;
 import com.careerflow.infrastructure.security.UserPrincipal;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.Authentication;
@@ -30,6 +31,9 @@ public class AuthService {
     private final PasswordEncoder passwordEncoder;
     private final JwtTokenProvider jwtTokenProvider;
 
+    @Value("${careerflow.legal.terms-version:1.0}")
+    private String termsVersion;
+
     @Transactional
     public AuthResponse register(RegisterRequest request) {
         if (userRepository.existsByEmail(request.email())) {
@@ -42,6 +46,7 @@ public class AuthService {
                 .password(passwordEncoder.encode(request.password()))
                 .role(resolveSelfAssignedRole(request.role()))
                 .build();
+        user.acceptTerms(termsVersion);
 
         user = userRepository.save(user);
         log.info("User registered: {}", user.getEmail());

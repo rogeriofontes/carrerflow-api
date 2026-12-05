@@ -77,7 +77,7 @@ class JobPostingPipelineIntegrationTest {
     }
 
     private String token(String role) throws Exception {
-        String body = "{\"name\":\"u\",\"email\":\"%s@test.com\",\"password\":\"password123\",\"role\":\"%s\"}"
+        String body = "{\"acceptTerms\":true,\"name\":\"u\",\"email\":\"%s@test.com\",\"password\":\"password123\",\"role\":\"%s\"}"
                 .formatted(UUID.randomUUID(), role);
         String response = mockMvc.perform(post("/auth/register").contentType(MediaType.APPLICATION_JSON).content(body))
                 .andReturn().getResponse().getContentAsString();

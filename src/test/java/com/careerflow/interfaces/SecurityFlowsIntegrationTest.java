@@ -234,7 +234,7 @@ class SecurityFlowsIntegrationTest {
     }
 
     private JsonNode register(String role) throws Exception {
-        String body = json("{\"name\":\"u\",\"email\":\"%s@test.com\",\"password\":\"password123\",\"role\":\"%s\"}",
+        String body = json("{\"acceptTerms\":true,\"name\":\"u\",\"email\":\"%s@test.com\",\"password\":\"password123\",\"role\":\"%s\"}",
                 UUID.randomUUID(), role);
         String response = mockMvc.perform(post("/auth/register").contentType(MediaType.APPLICATION_JSON).content(body))
                 .andExpect(status().isCreated())
