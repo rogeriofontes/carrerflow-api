@@ -26,7 +26,7 @@ management:
   endpoints:
     web:
       exposure:
-        include: health,info
+        include: ${ACTUATOR_EXPOSURE:health,info,prometheus}
   endpoint:
     health:
       show-details: never

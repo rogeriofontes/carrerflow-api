@@ -174,7 +174,14 @@ Importe o arquivo `docs/CareerFlow.postman_collection.json` no Postman para test
 ## Observabilidade
 
 - **Structured Logging** com traceId e spanId
-- **Spring Actuator** endpoints: `/actuator/health`, `/actuator/info`, `/actuator/metrics`
+- **Spring Actuator** endpoints: `/actuator/health`, `/actuator/info`, `/actuator/metrics`, `/actuator/prometheus` (todos menos health/info exigem ADMIN). Em `prod` a exposição padrão é `health,info,prometheus` (`ACTUATOR_EXPOSURE`)
+- **Métricas de negócio** (Prometheus, prefixo `careerflow_`):
+  - `careerflow_ai_evaluation_seconds{outcome}`: latência e falhas da chamada à IA
+  - `careerflow_star_evaluations_total{status}`: avaliações concluídas e falhas
+  - `careerflow_star_evaluations_backlog{status}`: avaliações `PENDING`/`FAILED` aguardando reprocessamento
+  - `careerflow_applications_created_total` e `careerflow_applications_status_changes_total{to}`
+  - `careerflow_users_registered_total{role}`
+- **Tracing:** amostragem em `TRACING_SAMPLING` (1.0 em dev, 0.1 em prod); exportação OTLP ligada com `MANAGEMENT_OTLP_TRACING_ENDPOINT` (ex.: `http://otel-collector:4318/v1/traces`)
 - **OpenTelemetry** para tracing distribuído
 - **Request Logging Filter** com tempo de resposta
 

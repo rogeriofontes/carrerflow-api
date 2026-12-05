@@ -27,6 +27,7 @@ public class AuthService {
     private static final Set<Role> SELF_ASSIGNABLE_ROLES = Set.of(Role.STUDENT, Role.COMPANY);
 
     private final AuthenticationManager authenticationManager;
+    private final com.careerflow.infrastructure.observability.BusinessMetrics businessMetrics;
     private final UserRepository userRepository;
     private final PasswordEncoder passwordEncoder;
     private final JwtTokenProvider jwtTokenProvider;
@@ -49,6 +50,7 @@ public class AuthService {
         user.acceptTerms(termsVersion);
 
         user = userRepository.save(user);
+        businessMetrics.userRegistered(user.getRole());
         log.info("User registered: {}", user.getEmail());
 
 
