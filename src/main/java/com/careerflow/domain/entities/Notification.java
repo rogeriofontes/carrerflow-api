@@ -9,6 +9,7 @@ import java.time.LocalDateTime;
 @EqualsAndHashCode(callSuper = true)
 @Entity
 @Table(name = "notifications")
+@org.hibernate.annotations.DynamicUpdate
 @Data
 @NoArgsConstructor
 @AllArgsConstructor
