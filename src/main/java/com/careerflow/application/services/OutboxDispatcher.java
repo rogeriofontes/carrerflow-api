@@ -85,6 +85,16 @@ public class OutboxDispatcher {
         eventPublisher.publishEvent(new Enqueued(event.getId()));
     }
 
+    /** Manual (admin) evaluation; a failure is handed to the outbox so it is retried like any other. */
+    @Transactional
+    public StarEvaluationResponse evaluateNow(UUID submissionId) {
+        StarEvaluationResponse result = evaluationService.evaluate(submissionId);
+        if (result.status() != EvaluationStatus.COMPLETED) {
+            enqueue(submissionId, LocalDateTime.now().plus(Duration.ofMillis(retryIntervalMs)));
+        }
+        return result;
+    }
+
     @Async
     @TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT)
     public void onEnqueued(Enqueued enqueued) {
