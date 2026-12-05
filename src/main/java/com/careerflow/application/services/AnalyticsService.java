@@ -21,6 +21,7 @@ import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.time.LocalDate;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -103,6 +104,29 @@ public class AnalyticsService {
                 studentsWithOffer,
                 totalStudents == 0 ? 0.0 : round(100.0 * studentsWithOffer / totalStudents)
         );
+    }
+
+    /**
+     * CSV ({@code month,status,applications}) of applications per month and status, aggregated in the database.
+     * Defaults to the last 12 months; institutions only see their linked students.
+     */
+    @Transactional(readOnly = true)
+    public String exportApplicationsCsv(User actor, LocalDate from, LocalDate to) {
+        LocalDate end = to != null ? to : LocalDate.now();
+        LocalDate start = from != null ? from : end.minusMonths(12).withDayOfMonth(1);
+        if (start.isAfter(end)) {
+            throw new IllegalArgumentException("'from' must not be after 'to'");
+        }
+        List<Object[]> rows = actor.getRole() == Role.INSTITUTION
+                ? jobApplicationRepository.countMonthlyByStatusForInstitution(start, end,
+                        institutionService.requireByUser(actor.getId()).getId())
+                : jobApplicationRepository.countMonthlyByStatus(start, end);
+        StringBuilder csv = new StringBuilder("month,status,applications\n");
+        for (Object[] row : rows) {
+            csv.append(String.format("%04d-%02d,%s,%d", ((Number) row[0]).intValue(), ((Number) row[1]).intValue(),
+                    ((ApplicationStatus) row[2]).name(), ((Number) row[3]).longValue())).append('\n');
+        }
+        return csv.toString();
     }
 
     private static double round(double value) {

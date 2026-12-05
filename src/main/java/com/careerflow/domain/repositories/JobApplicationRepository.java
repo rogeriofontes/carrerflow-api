@@ -9,6 +9,7 @@ import com.careerflow.domain.entities.ApplicationStatus;
 import com.careerflow.domain.entities.JobApplication;
 import org.springframework.data.jpa.repository.JpaRepository;
 
+import java.time.LocalDate;
 import java.util.List;
 import java.util.UUID;
 
@@ -46,6 +47,20 @@ public interface JobApplicationRepository extends JpaRepository<JobApplication, 
             + " (SELECT sp.user.id FROM StudentProfile sp WHERE sp.linkedInstitution.id = :institutionId)"
             + " GROUP BY ja.applicationStatus")
     List<Object[]> countGroupedByStatusForInstitution(@Param("institutionId") UUID institutionId);
+
+    String MONTHLY_SELECT = "SELECT extract(year from ja.appliedAt), extract(month from ja.appliedAt),"
+            + " ja.applicationStatus, COUNT(ja) FROM JobApplication ja WHERE ja.appliedAt BETWEEN :from AND :to";
+    String MONTHLY_GROUP = " GROUP BY extract(year from ja.appliedAt), extract(month from ja.appliedAt),"
+            + " ja.applicationStatus ORDER BY 1, 2, 3";
+
+    @Query(MONTHLY_SELECT + MONTHLY_GROUP)
+    List<Object[]> countMonthlyByStatus(@Param("from") LocalDate from, @Param("to") LocalDate to);
+
+    @Query(MONTHLY_SELECT + " AND ja.user.id IN"
+            + " (SELECT sp.user.id FROM StudentProfile sp WHERE sp.linkedInstitution.id = :institutionId)"
+            + MONTHLY_GROUP)
+    List<Object[]> countMonthlyByStatusForInstitution(@Param("from") LocalDate from, @Param("to") LocalDate to,
+                                                      @Param("institutionId") UUID institutionId);
 
     @Query("SELECT COUNT(DISTINCT ja.user.id) FROM JobApplication ja WHERE ja.applicationStatus = :status"
             + " AND ja.user.id IN (SELECT sp.user.id FROM StudentProfile sp)")

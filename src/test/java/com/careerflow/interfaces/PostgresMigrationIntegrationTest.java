@@ -47,6 +47,17 @@ class PostgresMigrationIntegrationTest {
     @Autowired
     private ObjectMapper objectMapper;
 
+    @Autowired
+    private com.careerflow.domain.repositories.JobApplicationRepository jobApplicationRepository;
+
+    @Test
+    void monthlyAggregationQueriesRunOnPostgres() {
+        java.time.LocalDate from = java.time.LocalDate.of(2000, 1, 1);
+        java.time.LocalDate to = java.time.LocalDate.of(2100, 1, 1);
+        jobApplicationRepository.countMonthlyByStatus(from, to);
+        jobApplicationRepository.countMonthlyByStatusForInstitution(from, to, java.util.UUID.randomUUID());
+    }
+
     @Test
     void migrationsApplyAndCoreFlowWorksOnPostgres() throws Exception {
         Integer failed = jdbcTemplate.queryForObject(
