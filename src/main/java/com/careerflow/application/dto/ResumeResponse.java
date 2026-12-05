@@ -10,6 +10,9 @@ public record ResumeResponse(
         UUID userId,
         String title,
         String contentUrl,
+        boolean hasFile,
+        String fileName,
+        Long fileSize,
         LocalDateTime createdAt,
         LocalDateTime updatedAt
 ) {
@@ -20,6 +23,9 @@ public record ResumeResponse(
                 resume.getUser().getId(),
                 resume.getTitle(),
                 resume.getContentUrl(),
+                resume.getFileKey() != null,
+                resume.getFileName(),
+                resume.getFileSize(),
                 resume.getCreatedDate(),
                 resume.getLastModifiedDate()
         );

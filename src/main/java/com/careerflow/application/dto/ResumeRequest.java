@@ -9,6 +9,6 @@ import java.util.UUID;
 public record ResumeRequest(
         UUID userId,
         @NotBlank @Size(max = 180) String title,
-        @NotBlank @Size(max = 500) String contentUrl
+        @Size(max = 500) String contentUrl
 ) {
 }

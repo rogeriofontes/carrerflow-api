@@ -6,6 +6,10 @@ server:
 spring:
   application:
     name: careerflow-api
+  servlet:
+    multipart:
+      max-file-size: ${RESUME_MAX_UPLOAD:5MB}
+      max-request-size: ${RESUME_MAX_UPLOAD:5MB}
   datasource:
     url: jdbc:postgresql://${DB_HOST:localhost}:${DB_PORT:5454}/${DB_NAME:careerflow-db}
     username: ${DB_USER:careerflow}

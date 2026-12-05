@@ -56,6 +56,7 @@ public class PrivacyService {
     private final CompanyRepository companyRepository;
     private final InstitutionRepository institutionRepository;
     private final ResumeRepository resumeRepository;
+    private final ResumeService resumeService;
     private final SubmissionRepository submissionRepository;
     private final JobApplicationRepository jobApplicationRepository;
     private final InterviewRepository interviewRepository;
@@ -144,7 +145,9 @@ public class PrivacyService {
         }
         studentProfileRepository.findByUserId(userId)
                 .ifPresent(profile -> studentProfileService.deleteById(profile.getId()));
-        resumeRepository.deleteAll(resumeRepository.findByUserId(userId));
+        var resumes = resumeRepository.findByUserId(userId);
+        resumeRepository.deleteAll(resumes);
+        resumes.forEach(resume -> resumeService.deleteFileAfterCommit(resume.getFileKey()));
         jobApplicationRepository.clearNotesByUserId(userId);
         jobPostingRepository.deactivateByCompanyOwner(userId);
         notificationRepository.deleteByUserId(userId);

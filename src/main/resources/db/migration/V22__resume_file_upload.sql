@@ -1,0 +1,4 @@
+ALTER TABLE resumes ALTER COLUMN content_url DROP NOT NULL;
+ALTER TABLE resumes ADD COLUMN file_key VARCHAR(100);
+ALTER TABLE resumes ADD COLUMN file_name VARCHAR(255);
+ALTER TABLE resumes ADD COLUMN file_size BIGINT;

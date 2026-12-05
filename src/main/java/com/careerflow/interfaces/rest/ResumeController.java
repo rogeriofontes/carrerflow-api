@@ -10,6 +10,13 @@ import com.careerflow.infrastructure.security.UserPrincipal;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import com.careerflow.application.dto.ResumeDownloadLink;
+import com.careerflow.domain.entities.Resume;
+import org.springframework.http.ContentDisposition;
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.MediaType;
+import org.springframework.web.multipart.MultipartFile;
+import java.nio.charset.StandardCharsets;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -38,6 +45,35 @@ public class ResumeController {
         return ResponseEntity
                 .created(uriBuilder.path("/resumes/{id}").buildAndExpand(response.id()).toUri())
                 .body(response);
+    }
+
+    @PostMapping(value = "/upload", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+    public ResponseEntity<ResumeResponse> upload(@AuthenticationPrincipal UserPrincipal principal,
+                                                 @RequestParam("file") MultipartFile file,
+                                                 @RequestParam("title") String title,
+                                                 @RequestParam(required = false) UUID userId,
+                                                 UriComponentsBuilder uriBuilder) {
+        ResumeResponse response = resumeService.upload(principal.user(), userId, title, file);
+        return ResponseEntity
+                .created(uriBuilder.path("/resumes/{id}").buildAndExpand(response.id()).toUri())
+                .body(response);
+    }
+
+    @GetMapping("/{id}/download-link")
+    public ResumeDownloadLink downloadLink(@AuthenticationPrincipal UserPrincipal principal, @PathVariable UUID id) {
+        return resumeService.downloadLink(principal.user(), id);
+    }
+
+    @GetMapping("/{id}/file")
+    public ResponseEntity<byte[]> file(@PathVariable UUID id, @RequestParam long expires,
+                                       @RequestParam String signature) {
+        Resume resume = resumeService.downloadSigned(id, expires, signature);
+        return ResponseEntity.ok()
+                .contentType(MediaType.APPLICATION_PDF)
+                .header(HttpHeaders.CONTENT_DISPOSITION, ContentDisposition.attachment()
+                        .filename(resume.getFileName(), StandardCharsets.UTF_8).build().toString())
+                .header(HttpHeaders.CACHE_CONTROL, "no-store")
+                .body(resumeService.readFile(resume));
     }
 
     @GetMapping

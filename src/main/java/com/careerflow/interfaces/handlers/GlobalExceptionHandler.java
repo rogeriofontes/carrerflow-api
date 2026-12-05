@@ -38,6 +38,11 @@ public class GlobalExceptionHandler {
         return error(HttpStatus.BAD_REQUEST, ex.getMessage(), request);
     }
 
+    @ExceptionHandler(org.springframework.web.multipart.MaxUploadSizeExceededException.class)
+    public ResponseEntity<ApiError> handleMaxUpload(Exception ex, HttpServletRequest request) {
+        return error(HttpStatus.PAYLOAD_TOO_LARGE, "File too large", request);
+    }
+
     @ExceptionHandler(PropertyReferenceException.class)
     public ResponseEntity<ApiError> handleBadSort(PropertyReferenceException ex, HttpServletRequest request) {
         return error(HttpStatus.BAD_REQUEST, "Invalid sort property: " + ex.getPropertyName(), request);

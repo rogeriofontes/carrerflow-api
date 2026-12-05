@@ -38,6 +38,8 @@ public interface JobApplicationRepository extends JpaRepository<JobApplication, 
 
     boolean existsByUserIdAndJobPostingId(UUID userId, UUID jobPostingId);
 
+    boolean existsByUserIdAndCompanyUserId(UUID userId, UUID companyUserId);
+
     boolean existsByUserIdAndJobPostingIdAndIdNot(UUID userId, UUID jobPostingId, UUID id);
 
     @Query("SELECT ja.applicationStatus, COUNT(ja) FROM JobApplication ja GROUP BY ja.applicationStatus")
