@@ -46,9 +46,4 @@ public abstract class BaseEntity {
     @JsonIgnore
     @LastModifiedBy
     private String lastModifiedBy;
-
-    @Column(name = "status", nullable = false)
-    @NotNull(message = "o campo \"status\" é obrigario")
-    @Enumerated(EnumType.STRING)
-    private Status status = Status.ACTIVE;
 }

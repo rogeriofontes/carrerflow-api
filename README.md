@@ -11,7 +11,6 @@ Plataforma de empregabilidade acadêmica baseada em evidências reais de compet�
 | PostgreSQL | 16 | Banco de dados |
 | Flyway | - | Migrations de banco |
 | Spring Security + JWT | - | Autenticação e autorização |
-| MapStruct | 1.5.5 | Mapeamento de objetos |
 | OpenFeign | 4.1.3 | Cliente HTTP declarativo |
 | Resilience4j | 2.2.0 | Circuit Breaker, Retry |
 | SpringDoc OpenAPI | 2.6.0 | Documentação Swagger |

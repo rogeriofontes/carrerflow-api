@@ -64,4 +64,8 @@ public class User extends BaseEntity {
     public boolean isTokenRevoked(Integer tokenVersionClaim) {
         return tokenVersionClaim == null || tokenVersionClaim != tokenVersion;
     }
+
+    /** Concurrent writes of the same row fail with 409 instead of silently overwriting each other. */
+    @Version
+    private Long version;
 }

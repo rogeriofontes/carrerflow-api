@@ -46,4 +46,8 @@ public class StudentProfile extends BaseEntity {
     @Column(name = "challenges_completed")
     @Builder.Default
     private Integer challengesCompleted = 0;
+
+    /** Concurrent writes of the same row fail with 409 instead of silently overwriting each other. */
+    @Version
+    private Long version;
 }
