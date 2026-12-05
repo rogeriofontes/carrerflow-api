@@ -7,6 +7,7 @@ import jakarta.servlet.http.HttpServletRequest;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.http.converter.HttpMessageNotReadableException;
 import org.springframework.orm.ObjectOptimisticLockingFailureException;
@@ -100,6 +101,7 @@ public class GlobalExceptionHandler {
                                                              HttpServletRequest request) {
         return ResponseEntity.status(HttpStatus.METHOD_NOT_ALLOWED)
                 .headers(ex.getHeaders())
+                .contentType(MediaType.APPLICATION_JSON)
                 .body(ApiError.of(HttpStatus.METHOD_NOT_ALLOWED, "Method " + ex.getMethod() + " not supported",
                         request.getRequestURI()));
     }
@@ -126,7 +128,7 @@ public class GlobalExceptionHandler {
         ex.getBindingResult().getAllErrors().forEach(e -> fieldErrors.putIfAbsent(
                 e instanceof FieldError fieldError ? fieldError.getField() : e.getObjectName(),
                 e.getDefaultMessage()));
-        return ResponseEntity.badRequest()
+        return ResponseEntity.badRequest().contentType(MediaType.APPLICATION_JSON)
                 .body(ApiError.of(HttpStatus.BAD_REQUEST, "Validation failed", request.getRequestURI(), fieldErrors));
     }
 
@@ -137,6 +139,7 @@ public class GlobalExceptionHandler {
     }
 
     private static ResponseEntity<ApiError> error(HttpStatus status, String message, HttpServletRequest request) {
-        return ResponseEntity.status(status).body(ApiError.of(status, message, request.getRequestURI()));
+        return ResponseEntity.status(status).contentType(MediaType.APPLICATION_JSON)
+                .body(ApiError.of(status, message, request.getRequestURI()));
     }
 }

@@ -78,8 +78,9 @@ class AnalyticsExportIntegrationTest {
                 .andExpect(content().contentTypeCompatibleWith("text/csv"));
 
         mockMvc.perform(get("/analytics/export/applications.csv").param("from", "2021-01-01").param("to", "2020-01-01")
-                        .header(HttpHeaders.AUTHORIZATION, "Bearer " + admin))
-                .andExpect(status().isBadRequest());
+                        .accept("text/csv").header(HttpHeaders.AUTHORIZATION, "Bearer " + admin))
+                .andExpect(status().isBadRequest())
+                .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_JSON));
 
         User institutionUser = user(Role.INSTITUTION);
         institutionRepository.save(Institution.builder().user(institutionUser).name("Export Uni")
