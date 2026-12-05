@@ -67,21 +67,17 @@ public class OutboxDispatcher {
     /** Must run inside the caller's transaction so the event commits (or rolls back) with the business change. */
     @Transactional(propagation = Propagation.MANDATORY)
     public void enqueueStarEvaluation(UUID submissionId) {
-        LocalDateTime now = LocalDateTime.now();
-        OutboxEvent event = outboxRepository
-                .findByEventTypeAndAggregateIdAndStatus(OutboxEvent.STAR_EVALUATION, submissionId, OutboxStatus.PENDING)
-                .stream()
-                .filter(e -> e.getLockedUntil() == null || e.getLockedUntil().isBefore(now))
-                .findFirst()
-                .orElseGet(() -> OutboxEvent.builder()
-                        .eventType(OutboxEvent.STAR_EVALUATION)
-                        .aggregateId(submissionId)
-                        .createdAt(now)
-                        .build());
-        event.setAttempts(0);
-        event.setAvailableAt(now);
-        event.setLastError(null);
-        event = outboxRepository.save(event);
+        enqueue(submissionId, LocalDateTime.now());
+    }
+
+    /** Always a new row: an existing one may be claimed concurrently by a worker evaluating older content. */
+    private void enqueue(UUID submissionId, LocalDateTime availableAt) {
+        OutboxEvent event = outboxRepository.save(OutboxEvent.builder()
+                .eventType(OutboxEvent.STAR_EVALUATION)
+                .aggregateId(submissionId)
+                .availableAt(availableAt)
+                .createdAt(LocalDateTime.now())
+                .build());
         eventPublisher.publishEvent(new Enqueued(event.getId()));
     }
 

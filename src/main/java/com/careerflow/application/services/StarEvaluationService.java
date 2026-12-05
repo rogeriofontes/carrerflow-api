@@ -22,6 +22,8 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.transaction.event.TransactionPhase;
 import org.springframework.transaction.event.TransactionalEventListener;
 
+import jakarta.persistence.EntityManager;
+import jakarta.persistence.LockModeType;
 import java.util.UUID;
 
 @Service
@@ -34,6 +36,7 @@ public class StarEvaluationService {
     private final AiEvaluationGateway aiEvaluationGateway;
     private final ApplicationEventPublisher eventPublisher;
     private final NotificationService notificationService;
+    private final EntityManager entityManager;
 
     /** Calls the AI; on failure the evaluation is kept as FAILED (no score) for the outbox retry ({@link OutboxDispatcher}). */
     @Transactional
@@ -97,7 +100,9 @@ public class StarEvaluationService {
                 .orElseGet(() -> StarEvaluation.builder().submission(submission).build());
         evaluation.setEvaluationStatus(EvaluationStatus.PENDING);
         evaluation.setAttempts(0);
-        evaluationRepository.save(evaluation);
+        evaluation = evaluationRepository.save(evaluation);
+        // Bump the version even when nothing changed, so an in-flight evaluation of older content fails on save.
+        entityManager.lock(evaluation, LockModeType.OPTIMISTIC_FORCE_INCREMENT);
     }
 
     @Transactional(readOnly = true)

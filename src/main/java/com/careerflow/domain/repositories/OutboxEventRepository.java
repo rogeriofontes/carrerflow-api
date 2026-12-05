@@ -14,8 +14,6 @@ import java.util.UUID;
 
 public interface OutboxEventRepository extends JpaRepository<OutboxEvent, UUID> {
 
-    List<OutboxEvent> findByEventTypeAndAggregateIdAndStatus(String eventType, UUID aggregateId, OutboxStatus status);
-
     @Query("SELECT e.id FROM OutboxEvent e WHERE e.status = com.careerflow.domain.entities.OutboxStatus.PENDING"
             + " AND e.availableAt <= :now AND (e.lockedUntil IS NULL OR e.lockedUntil < :now) ORDER BY e.availableAt")
     List<UUID> findDue(@Param("now") LocalDateTime now, Pageable pageable);
